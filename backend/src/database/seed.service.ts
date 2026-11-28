@@ -14,6 +14,7 @@ import {
 import { Wardrobe, WardrobeItem } from './entities/wardrobe.entity';
 import { Outfit, OutfitFeedback, OutfitItem } from './entities/outfit.entity';
 import { CalendarEvent } from './entities/planner.entity';
+import { ensureSchema } from './ensure-schema';
 import { WeeklyPlan } from './entities/weekly-plan.entity';
 import { ShoppingItem } from './entities/shopping.entity';
 import { CommunityLook, TrendStyle } from './entities/content.entity';
@@ -442,6 +443,14 @@ export class SeedService implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
+    try {
+      const applied = await ensureSchema(this.ds);
+      if (applied.length) {
+        this.logger.log(`Schema repair: ${applied.length} additive change(s) applied.`);
+      }
+    } catch (e) {
+      this.logger.warn(`Schema repair skipped: ${(e as Error).message}`);
+    }
     if (!(this.config.get<boolean>('seedOnBoot') ?? true)) return;
 
     const users = this.ds.getRepository(User);

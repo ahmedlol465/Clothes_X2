@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { DataSource } from 'typeorm';
 
 import { buildDataSourceOptions } from './data-source';
+import { ensureSchema } from './ensure-schema';
 import { seedDemoDatabase } from './seed.service';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './demo-data';
 
@@ -54,6 +55,8 @@ async function main(): Promise<void> {
       ds = new DataSource({ ...baseOptions, synchronize: true });
       await ds.initialize();
     }
+    const repaired = await ensureSchema(ds);
+    if (repaired.length) console.log(`Schema repair: ${repaired.length} additive change(s).`);
     console.log('Connected to MySQL. Seeding demo data...');
 
     // Explicit seed operation: it only inserts rows whose deterministic demo
