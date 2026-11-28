@@ -109,8 +109,9 @@ export class PlannerService {
     return { ok: true };
   }
 
-  async week() {
+  async week(userId: string) {
     const plans = await this.planRepo.find({
+      where: { userId },
       order: { createdAt: 'ASC' },
     });
     const ordered = plans.sort(
@@ -131,13 +132,14 @@ export class PlannerService {
       count: 7,
     });
 
-    await this.planRepo.query('DELETE FROM weekly_plans');
+    await this.planRepo.delete({ userId });
 
     const days = WEEKDAYS.map(
       (weekday, index): Partial<WeeklyPlan> => {
         const pick = generated[index % Math.max(1, generated.length)];
         return {
           id: uuidv4(),
+          userId,
           weekday,
           date: null,
           occasion: OCCASIONS[index],
@@ -151,6 +153,7 @@ export class PlannerService {
     await this.planRepo.save(days);
 
     const saved = await this.planRepo.find({
+      where: { userId },
       order: { createdAt: 'ASC' },
     });
     const ordered = saved.sort(

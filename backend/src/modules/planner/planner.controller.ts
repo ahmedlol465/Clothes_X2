@@ -46,8 +46,8 @@ export class PlannerController {
   }
 
   @Get('planner/weekly')
-  week() {
-    return this.planner.week();
+  week(@CurrentUser('id') userId: string) {
+    return this.planner.week(userId);
   }
 
   @Post('planner/weekly')
