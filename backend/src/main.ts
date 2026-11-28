@@ -149,6 +149,16 @@ async function bootstrap() {
 
   await app.listen(port, '0.0.0.0');
   logger.log(`SmartWardrobe API listening on http://localhost:${port}/${prefix}`);
+  // Load the clothing model and label bank now, in the background, so the
+  // first photo a user adds does not pay the whole model start-up cost.
+  if (!/^(off|0|false|no)$/i.test(String(process.env.CLOTHING_VISION || ''))) {
+    const t0 = Date.now();
+    void require('./clothing-vision/encoder')
+      .warmup()
+      .then((ok: boolean) =>
+        logger.log(`Clothing model warm-up ${ok ? 'done' : 'unavailable'} in ${Date.now() - t0} ms`),
+      );
+  }
   logger.log(`Health check:  http://localhost:${port}/${prefix}/health`);
 }
 
