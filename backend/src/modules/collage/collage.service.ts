@@ -2,7 +2,7 @@ import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { execFileSync } from 'child_process';
+import { execFile } from 'child_process';
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import sharp, { OverlayOptions } from 'sharp';
@@ -179,7 +179,7 @@ export class CollageService {
     // Best cutout: rembg's u2netp segmentation model (free, local, handles
     // white-on-white). Optional dependency; absent or failing, the plain
     // flood fill below takes over.
-    const segmented = this.rembgCutout(small);
+    const segmented = await this.rembgCutout(small);
     if (segmented) {
       const ok = await this.usableCutout(segmented);
       if (ok) {
@@ -222,19 +222,32 @@ export class CollageService {
     }
   }
 
-  /** rembg cutout via the bundled python helper, or null when unavailable. */
-  private rembgCutout(bytes: Buffer): Buffer | null {
-    try {
-      const script = path.resolve(__dirname, '../../../tools/rembg_cut.py');
-      const out = execFileSync('python3', [script], {
-        input: bytes,
-        maxBuffer: 64 * 1024 * 1024,
-        timeout: 30000,
+  /**
+   * rembg cutout via the bundled python helper, or null when unavailable.
+   * Runs asynchronously: the old execFileSync froze the whole server (every
+   * request) for the seconds the model needs, once per piece. Tries `python3`
+   * then `python` (the usual name on Windows).
+   */
+  private async rembgCutout(bytes: Buffer): Promise<Buffer | null> {
+    const script = path.resolve(__dirname, '../../../tools/rembg_cut.py');
+    for (const exe of ['python3', 'python']) {
+      const out = await new Promise<Buffer | null>((resolve) => {
+        try {
+          const child = execFile(
+            exe,
+            [script],
+            { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024, timeout: 30000 },
+            (err, stdout) => resolve(err ? null : (stdout as Buffer)),
+          );
+          child.stdin?.on('error', () => undefined);
+          child.stdin?.end(bytes);
+        } catch {
+          resolve(null);
+        }
       });
-      return out.length > 100 ? out : null;
-    } catch {
-      return null;
+      if (out && out.length > 100) return out;
     }
+    return null;
   }
 
   /** True when a cutout kept a plausible garment-shaped share of pixels. */
