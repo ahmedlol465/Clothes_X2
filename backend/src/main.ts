@@ -43,7 +43,9 @@ function rateLimit(req: any, res: any, next: () => void) {
   entry.count++;
   rateLimitMap.set(key, entry);
 
-  let limit = 100;
+  // Ordinary endpoints share one bucket per IP; a home screen alone makes
+  // 10+ calls, so 100/min locked out normal use (429 after ~30 s of browsing).
+  let limit = 600;
   for (const [prefix, l] of Object.entries(rateLimitRules)) {
     if (req.path === prefix || req.path.startsWith(prefix)) { limit = l; break; }
   }
