@@ -463,6 +463,23 @@ class SmartWardrobeApi {
   Future<Map<String, dynamic>> shopOrders() async =>
       Map<String, dynamic>.from(await _client.get('/shop/orders'));
 
+  // ------------------------------------------------------ Admin orders
+  Future<Map<String, dynamic>> adminOrders({String? status, String? store}) async =>
+      Map<String, dynamic>.from(await _client.get('/admin/orders', {
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (store != null && store.isNotEmpty) 'store': store,
+      }));
+
+  Future<Map<String, dynamic>> adminOrderStats() async =>
+      Map<String, dynamic>.from(await _client.get('/admin/orders/stats'));
+
+  Future<Map<String, dynamic>> adminBuyList() async =>
+      Map<String, dynamic>.from(await _client.get('/admin/orders/buy-list'));
+
+  Future<Map<String, dynamic>> adminSetOrderStatus(String id, String status) async =>
+      Map<String, dynamic>.from(
+          await _client.patch('/admin/orders/$id/status', {'status': status}));
+
   /// Budget outfit builder (`POST /shop/outfit-builder`): the server picks
   /// the best-value in-stock set that fits [budget].
   Future<Map<String, dynamic>> buildOutfitWithinBudget(

@@ -12,6 +12,7 @@ import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../data/app_state.dart';
 import '../../data/controllers/account_controller.dart';
+import '../admin/admin_orders_screen.dart';
 import 'profile_settings_screens.dart';
 import 'widgets.dart';
 
@@ -85,6 +86,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               const SizedBox(height: Insets.md),
               entry('My Style Profile', _openStyleProfile),
+              if (widget._accountController.profile?.isAdmin ?? false)
+                entry(
+                  'Admin: Orders',
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AdminOrdersScreen(),
+                    ),
+                  ),
+                ),
               entry(
                 'AI Stylist Settings',
                 () => Navigator.of(context).push(

@@ -248,6 +248,7 @@ UserProfile userProfileFromJson(Map<String, dynamic> json) {
         ? '${json['email'] ?? 'Member'}'
         : '${json['name']}'.trim(),
     email: '${json['email'] ?? ''}',
+    role: '${json['role'] ?? 'user'}',
     createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}')?.toLocal(),
     avatarUrl: json['avatarUrl'] == null
         ? null

@@ -567,11 +567,16 @@ class UserProfile {
     this.topSize,
     this.bottomSize,
     this.shoeSize,
+    this.role = 'user',
   });
 
   final String id;
   final String name;
   final String email;
+
+  /// 'user' or 'admin' (from the backend). Gates the admin orders page.
+  final String role;
+  bool get isAdmin => role == 'admin';
 
   /// Account creation time from the backend, used for "Member since".
   final DateTime? createdAt;
