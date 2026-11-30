@@ -43,3 +43,58 @@ export function buyList(orders: OrderLike[]) {
     margin: Math.round((e.customerTotal - e.storeCost) * 100) / 100,
   }));
 }
+
+type CustomerOrder = {
+  userId: string;
+  status: string;
+  total: number | string;
+  currency?: string;
+  createdAt: Date | string;
+  orderNumber?: string | null;
+  contact?: Record<string, any> | null;
+  items?: Line[];
+};
+
+/** CRM view: one row per customer with contact details, order count, spend and last order. */
+export function customerList(orders: CustomerOrder[], names: Record<string, string> = {}) {
+  const byUser: Record<string, any> = {};
+  for (const o of orders) {
+    const c = (byUser[o.userId] ??= {
+      userId: o.userId,
+      name: names[o.userId] ?? null,
+      phone: null,
+      city: null,
+      address: null,
+      orders: 0,
+      cancelled: 0,
+      spent: 0,
+      currency: o.currency ?? null,
+      stores: new Set<string>(),
+      lastOrderAt: null,
+      lastOrderNumber: null,
+      lastStatus: null,
+    });
+    c.orders += 1;
+    if (o.status === 'cancelled') c.cancelled += 1;
+    else c.spent += Number(o.total) || 0;
+    for (const l of o.items ?? []) if (l.store) c.stores.add(`${l.store}`);
+    const at = new Date(o.createdAt).getTime();
+    if (!c.lastOrderAt || at > new Date(c.lastOrderAt).getTime()) {
+      c.lastOrderAt = new Date(o.createdAt);
+      c.lastOrderNumber = o.orderNumber ?? null;
+      c.lastStatus = o.status;
+      // The most recent order has the freshest contact details.
+      c.name = o.contact?.name ?? c.name;
+      c.phone = o.contact?.phone ?? c.phone;
+      c.city = o.contact?.city ?? c.city;
+      c.address = o.contact?.address ?? c.address;
+    }
+  }
+  return Object.values(byUser)
+    .map((c: any) => ({
+      ...c,
+      spent: Math.round(c.spent * 100) / 100,
+      stores: [...c.stores],
+    }))
+    .sort((a, b) => new Date(b.lastOrderAt).getTime() - new Date(a.lastOrderAt).getTime());
+}

@@ -49,6 +49,12 @@ export class AdminController {
     return this.admin.orders(status, store);
   }
 
+  @Get('customers')
+  @Roles(UserRole.ADMIN)
+  customers() {
+    return this.admin.customers();
+  }
+
   @Get('orders/stats')
   @Roles(UserRole.ADMIN)
   orderStats() {

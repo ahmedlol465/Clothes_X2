@@ -27,13 +27,14 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   };
 
   final _api = AppState.instance.api;
-  bool _buyTab = false;
+  String _tab = 'orders'; // orders | buy | customers
   bool _loading = true;
   String? _error;
   String _status = '';
   Map<String, dynamic> _stats = {};
   List<dynamic> _orders = [];
   List<dynamic> _stores = [];
+  List<dynamic> _customers = [];
 
   @override
   void initState() {
@@ -50,11 +51,13 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
       final stats = await _api.adminOrderStats();
       final orders = await _api.adminOrders(status: _status);
       final buy = await _api.adminBuyList();
+      final crm = await _api.adminCustomers();
       if (!mounted) return;
       setState(() {
         _stats = stats;
         _orders = (orders['orders'] as List?) ?? [];
         _stores = (buy['stores'] as List?) ?? [];
+        _customers = (crm['customers'] as List?) ?? [];
         _loading = false;
       });
     } catch (e) {
@@ -104,9 +107,11 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             padding: const EdgeInsets.all(Insets.lg),
             child: Row(
               children: [
-                SwChip(label: 'Orders', selected: !_buyTab, onTap: () => setState(() => _buyTab = false)),
+                SwChip(label: 'Orders', selected: _tab == 'orders', onTap: () => setState(() => _tab = 'orders')),
                 const SizedBox(width: Insets.sm),
-                SwChip(label: 'Buy list by store', selected: _buyTab, onTap: () => setState(() => _buyTab = true)),
+                SwChip(label: 'Buy list', selected: _tab == 'buy', onTap: () => setState(() => _tab = 'buy')),
+                const SizedBox(width: Insets.sm),
+                SwChip(label: 'Customers', selected: _tab == 'customers', onTap: () => setState(() => _tab = 'customers')),
               ],
             ),
           ),
@@ -117,7 +122,11 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                     ? Center(child: Text(_error!, style: AppText.body))
                     : RefreshIndicator(
                         onRefresh: _load,
-                        child: _buyTab ? _buyList() : _orderList(),
+                        child: _tab == 'buy'
+                            ? _buyList()
+                            : _tab == 'customers'
+                                ? _customerList()
+                                : _orderList(),
                       ),
           ),
         ],
@@ -215,6 +224,47 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                 ],
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _customerList() {
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
+      children: [
+        if (_customers.isEmpty) Text('No customers yet.', style: AppText.body),
+        for (final c in _customers) _customerCard(Map<String, dynamic>.from(c as Map)),
+      ],
+    );
+  }
+
+  Widget _customerCard(Map<String, dynamic> c) {
+    final stores = ((c['stores'] as List?) ?? []).join(', ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Insets.md),
+      child: SwCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('${c['name'] ?? '-'}', style: AppText.bodyStrong)),
+                if (c['lastStatus'] != null)
+                  SwChip(label: '${c['lastStatus']}', dense: true, selected: true),
+              ],
+            ),
+            const SizedBox(height: Insets.xs),
+            Text('${c['phone'] ?? '-'}  |  ${c['city'] ?? '-'}', style: AppText.body),
+            if (c['address'] != null) Text('${c['address']}', style: AppText.caption),
+            const Divider(),
+            Text(
+              '${c['orders']} orders (${c['cancelled']} cancelled)  |  spent ${_money(c['spent'], c['currency'])}',
+              style: AppText.caption,
+            ),
+            if (stores.isNotEmpty) Text('Stores: $stores', style: AppText.caption),
+            Text('Last order: ${c['lastOrderNumber'] ?? '-'}', style: AppText.caption),
           ],
         ),
       ),

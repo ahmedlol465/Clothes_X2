@@ -473,6 +473,9 @@ class SmartWardrobeApi {
   Future<Map<String, dynamic>> adminOrderStats() async =>
       Map<String, dynamic>.from(await _client.get('/admin/orders/stats'));
 
+  Future<Map<String, dynamic>> adminCustomers() async =>
+      Map<String, dynamic>.from(await _client.get('/admin/customers'));
+
   Future<Map<String, dynamic>> adminBuyList() async =>
       Map<String, dynamic>.from(await _client.get('/admin/orders/buy-list'));
 

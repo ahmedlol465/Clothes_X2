@@ -10,7 +10,7 @@ import { CalendarEvent } from '../../database/entities/planner.entity';
 import { OutfitFeedback } from '../../database/entities/outfit.entity';
 import { AIUsage } from '../../database/entities/ai.entity';
 import { ShopOrder } from '../../database/entities/shopping.entity';
-import { buyList, canMove, ORDER_STATUSES } from './orders-summary';
+import { buyList, canMove, customerList, ORDER_STATUSES } from './orders-summary';
 
 const groupBy = (rows: any[], key: string) => {
   const out: Record<string, number> = {};
@@ -99,6 +99,16 @@ export class AdminService {
     const open = await this.orderRepo.find({ order: { createdAt: 'ASC' }, take: 500 });
     const active = open.filter((o) => o.status === 'new' || o.status === 'confirmed');
     return { orders: active.length, stores: buyList(active) };
+  }
+
+  /** Small CRM: customers who ordered, with contact details, spend and last order. */
+  async customers() {
+    const all = await this.orderRepo.find({ order: { createdAt: 'DESC' }, take: 5000 });
+    const users = await this.userRepo.find({ select: ['id', 'name'] as any });
+    const names: Record<string, string> = {};
+    for (const u of users) names[u.id] = (u as any).name ?? '';
+    const rows = customerList(all as any, names);
+    return { count: rows.length, customers: rows };
   }
 
   async orderStats() {
