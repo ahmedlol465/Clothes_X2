@@ -111,4 +111,8 @@ export class CheckoutDto {
   @IsString()
   @MaxLength(255)
   address?: string;
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  city?: string;
 }

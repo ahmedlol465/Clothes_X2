@@ -113,13 +113,19 @@ export class ShopController {
     return this.shop.beforeYouBuy(userId, body);
   }
 
-  /** Simulated checkout: prices verified server-side, no real payment. */
+  /** Place an order (cash on delivery): prices verified server-side. */
   @Post('checkout')
   checkout(@CurrentUser('id') userId: string, @Body() body: CheckoutDto) {
     return this.shop.checkout(userId, body);
   }
 
-  /** The user's simulated orders, newest first. */
+  /** Cancel own order while it is still new. */
+  @Post('orders/:id/cancel')
+  cancel(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    return this.shop.cancelOrder(userId, id);
+  }
+
+  /** The user's orders, newest first. */
   @Get('orders')
   orders(@CurrentUser('id') userId: string) {
     return this.shop.orders(userId);

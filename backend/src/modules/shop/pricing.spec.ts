@@ -1,4 +1,4 @@
-import { customerPrice, round2, withMarkup } from './pricing';
+import { customerPrice, newOrderNumber, round2, withMarkup } from './pricing';
 
 describe('shop pricing', () => {
   it('adds 25% by default', () => {
@@ -21,5 +21,11 @@ describe('shop pricing', () => {
   });
   it('custom percent', () => {
     expect(customerPrice(100, 10)).toBe(110);
+  });
+});
+
+describe('order number', () => {
+  it('looks like CX-YYYYMMDD-NNNN', () => {
+    expect(newOrderNumber(new Date('2026-11-30T10:00:00Z'))).toMatch(/^CX-20261130-\d{4}$/);
   });
 });

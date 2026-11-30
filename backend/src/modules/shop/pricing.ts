@@ -24,3 +24,9 @@ export function withMarkup<T extends { price?: any; originalPrice?: any }>(row: 
   const was = row.originalPrice == null ? null : customerPrice(Number(row.originalPrice), percent);
   return { ...row, storePrice, price: customerPrice(storePrice, percent), originalPrice: was, markupPercent: percent };
 }
+
+/** CX-YYYYMMDD-NNNN. Not a secret and not guaranteed unique on its own; the id is the key. */
+export function newOrderNumber(now = new Date()): string {
+  const d = now.toISOString().slice(0, 10).replace(/-/g, '');
+  return `CX-${d}-${Math.floor(1000 + Math.random() * 9000)}`;
+}

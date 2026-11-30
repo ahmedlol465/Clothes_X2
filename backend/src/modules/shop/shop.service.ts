@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -7,7 +7,7 @@ import { toLegacyItem } from '../planner/planner.service';
 import { Wardrobe, WardrobeItem } from '../../database/entities/wardrobe.entity';
 import { ShoppingItem, ShopOrder, WishlistItem } from '../../database/entities/shopping.entity';
 import { CheckoutDto } from './dto/shop.dto';
-import { customerPrice, round2, SHOP_MARKUP_PERCENT, withMarkup } from './pricing';
+import { customerPrice, newOrderNumber, round2, SHOP_MARKUP_PERCENT, withMarkup } from './pricing';
 
 @Injectable()
 export class ShopService {
@@ -342,13 +342,22 @@ export class ShopService {
     if (dto.name?.trim()) contact.name = dto.name.trim();
     if (dto.phone?.trim()) contact.phone = dto.phone.trim();
     if (dto.address?.trim()) contact.address = dto.address.trim();
+    if (dto.city?.trim()) contact.city = dto.city.trim();
+    // A real order needs someone to call and somewhere to deliver.
+    const phoneDigits = `${contact.phone ?? ''}`.replace(/\D/g, '');
+    if (!contact.name || phoneDigits.length < 8 || !contact.address) {
+      throw new BadRequestException('Name, a valid phone number and an address are required.');
+    }
     const order = await this.orderRepo.save(
       this.orderRepo.create({
         userId,
         items: orderItems,
         total: round2(total),
         currency,
-        status: 'simulated',
+        status: 'new',
+        orderNumber: newOrderNumber(),
+        paymentMethod: 'cod',
+        paymentStatus: 'unpaid',
         contact: Object.keys(contact).length ? contact : null,
       }),
     );
@@ -365,9 +374,23 @@ export class ShopService {
     return { orders: rows.map((row) => this.orderDto(row)), total: rows.length };
   }
 
+  /** Customer cancels their own order while it is still new. */
+  async cancelOrder(userId: string, id: string) {
+    const order = await this.orderRepo.findOne({ where: { id, userId } });
+    if (!order) throw new NotFoundException('Order not found.');
+    if (order.status !== 'new') {
+      throw new BadRequestException(`An order that is ${order.status} cannot be cancelled here.`);
+    }
+    order.status = 'cancelled';
+    return { order: this.orderDto(await this.orderRepo.save(order)) };
+  }
+
   private orderDto(order: ShopOrder) {
     return {
       id: order.id,
+      orderNumber: order.orderNumber,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
       items: order.items,
       total: Number(order.total),
       currency: order.currency,

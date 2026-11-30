@@ -283,9 +283,22 @@ export class ShopOrder {
   @Column({ length: 3, default: 'USD' })
   currency: string;
 
-  /** Simulated checkout: no real payment provider is involved. */
-  @Column({ length: 20, default: 'simulated' })
+  /** new -> confirmed -> shipped -> delivered, or cancelled. Old rows say "simulated". */
+  @Column({ length: 20, default: 'new' })
   status: string;
+
+  /** Human-readable number shown to the customer, e.g. CX-20261130-4821. */
+  @Index()
+  @Column({ type: 'varchar', length: 24, nullable: true })
+  orderNumber: string | null;
+
+  /** cod = cash on delivery; card = test-mode gateway (added separately). */
+  @Column({ length: 12, default: 'cod' })
+  paymentMethod: string;
+
+  /** unpaid | paid | failed | refunded */
+  @Column({ length: 12, default: 'unpaid' })
+  paymentStatus: string;
 
   /** Delivery details entered at checkout: {name, phone, address}. */
   @Column({ type: 'json', nullable: true })
