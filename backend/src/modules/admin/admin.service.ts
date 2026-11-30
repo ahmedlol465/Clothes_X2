@@ -62,7 +62,7 @@ export class AdminService {
   /** Orders, newest first. Filters: status, store (exact name). */
   async orders(status?: string, store?: string) {
     const all = await this.orderRepo.find({ order: { createdAt: 'DESC' }, take: 500 });
-    const users = await this.userRepo.find({ select: ['id', 'name'] as any });
+    const users = await this.userRepo.find({ select: { id: true, name: true } });
     const names: Record<string, string> = {};
     for (const u of users) names[u.id] = (u as any).name ?? '';
     const rows = all
@@ -104,7 +104,7 @@ export class AdminService {
   /** Small CRM: customers who ordered, with contact details, spend and last order. */
   async customers() {
     const all = await this.orderRepo.find({ order: { createdAt: 'DESC' }, take: 5000 });
-    const users = await this.userRepo.find({ select: ['id', 'name'] as any });
+    const users = await this.userRepo.find({ select: { id: true, name: true } });
     const names: Record<string, string> = {};
     for (const u of users) names[u.id] = (u as any).name ?? '';
     const rows = customerList(all as any, names);
