@@ -3,11 +3,12 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { ShopOrder } from '../../database/entities';
 import { PAYMENT_PROVIDERS, PaymentProvider } from './payment-provider';
+import { PayPalProvider } from './paypal.provider';
 import { PaymentsController } from './payments.controller';
 import { PAYMENTS_SETTINGS, PaymentsService, PaymentsSettings } from './payments.service';
 
 /** Add a gateway: write an adapter implementing PaymentProvider and list it here. */
-const providerList = (): PaymentProvider[] => [];
+const providerList = (): PaymentProvider[] => [new PayPalProvider()];
 
 @Module({
   imports: [TypeOrmModule.forFeature([ShopOrder])],
