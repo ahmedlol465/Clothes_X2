@@ -7,6 +7,7 @@ import { toLegacyItem } from '../planner/planner.service';
 import { Wardrobe, WardrobeItem } from '../../database/entities/wardrobe.entity';
 import { ShoppingItem, ShopOrder, WishlistItem } from '../../database/entities/shopping.entity';
 import { CheckoutDto } from './dto/shop.dto';
+import { customerPrice, round2, SHOP_MARKUP_PERCENT, withMarkup } from './pricing';
 
 @Injectable()
 export class ShopService {
@@ -41,7 +42,7 @@ export class ShopService {
       take: 12,
     });
     const picks = products.map((product, index) => ({
-      ...product,
+      ...withMarkup(product),
       reason: gap.gaps[index]?.reason || product.reason,
     }));
     return { picks, gaps: gap.gaps };
@@ -63,17 +64,17 @@ export class ShopService {
     }
     if (color) qb.andWhere('p.color = :color', { color });
     if (Number.isFinite(maxPrice) && maxPrice > 0) {
-      qb.andWhere('p.price <= :maxPrice', { maxPrice });
+      qb.andWhere('p.price <= :maxPrice', { maxPrice: maxPrice / (1 + SHOP_MARKUP_PERCENT / 100) });
     }
     if (q) qb.andWhere('p.name LIKE :q', { q: `%${q}%` });
     if (query?.inStock !== 'all') qb.andWhere('p.inStock = true');
     const rows = await qb.take(100).getMany();
-    return { products: rows, count: rows.length };
+    return { products: rows.map((r) => withMarkup(r)), count: rows.length };
   }
 
   async product(id: string) {
     const row = await this.productRepo.findOne({ where: { id } });
-    return { product: row };
+    return { product: row ? withMarkup(row) : row };
   }
 
   /**
@@ -168,7 +169,7 @@ export class ShopService {
     let total = 0;
     const take = (slot: string): boolean => {
       const candidates = (bySlot[slot] ?? []).filter(
-        (p) => !picked.includes(p) && total + p.price <= budget,
+        (p) => !picked.includes(p) && total + customerPrice(p.price) <= budget,
       );
       if (!candidates.length) return false;
       // Coherence rule: among the strongest affordable candidates, pick the
@@ -190,7 +191,7 @@ export class ShopService {
         }
       }
       picked.push(best);
-      total += best.price;
+      total += customerPrice(best.price);
       return true;
     };
 
@@ -212,14 +213,14 @@ export class ShopService {
 
     return {
       budget,
-      total,
+      total: round2(total),
       currency,
       withinBudget: coreOk,
       match: compat?.match ?? null,
       occasion,
       style,
       gender,
-      items: picked.map((p) => ({ ...p, slot: slotOf(p.category) })),
+      items: picked.map((p) => ({ ...withMarkup(p), slot: slotOf(p.category) })),
     };
   }
 
@@ -321,7 +322,8 @@ export class ShopService {
       if ((product as any).inStock === false) {
         throw new BadRequestException(`${product.name} is out of stock.`);
       }
-      const price = Number((product as any).price) || 0;
+      const storePrice = Number((product as any).price) || 0;
+      const price = customerPrice(storePrice);
       currency = `${(product as any).currency || currency}`;
       total += price * qty;
       orderItems.push({
@@ -329,6 +331,8 @@ export class ShopService {
         name: product.name,
         qty,
         price,
+        storePrice,
+        markupPercent: SHOP_MARKUP_PERCENT,
         currency,
         imageUrl: (product as any).imageUrl ?? null,
         store: (product as any).store ?? null,
@@ -342,7 +346,7 @@ export class ShopService {
       this.orderRepo.create({
         userId,
         items: orderItems,
-        total: Math.round(total * 100) / 100,
+        total: round2(total),
         currency,
         status: 'simulated',
         contact: Object.keys(contact).length ? contact : null,
