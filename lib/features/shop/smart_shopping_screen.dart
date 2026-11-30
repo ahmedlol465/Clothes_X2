@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
@@ -925,8 +926,12 @@ class _CartSheetState extends State<_CartSheet> {
   Map<String, dynamic>? _order;
   String? _error;
 
+  String? _payNote;
+
   Future<void> _checkout() async {
     final profile = AppState.instance.profile;
+    final methods = await widget.cart.paymentMethods();
+    if (!mounted) return;
     final details = await showModalBottomSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
@@ -934,7 +939,7 @@ class _CartSheetState extends State<_CartSheet> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (sheetContext) => _CheckoutSheet(initialName: profile?.name),
+      builder: (sheetContext) => _CheckoutSheet(initialName: profile?.name, methods: methods),
     );
     if (details == null || !mounted) return;
     setState(() {
@@ -948,9 +953,24 @@ class _CartSheetState extends State<_CartSheet> {
       city: details['city'],
     );
     if (!mounted) return;
+    final method = details['method'] ?? 'cod';
+    String? note;
+    if (order != null && method != 'cod') {
+      final l10n = AppLocalizations.of(context);
+      final url = await widget.cart.payUrl('${order['id']}', method);
+      if (!mounted) return;
+      if (url != null &&
+          await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+        note = l10n.payOpened;
+      } else {
+        note = l10n.payRedirectFailed;
+      }
+    }
+    if (!mounted) return;
     setState(() {
       _checkingOut = false;
       _order = order;
+      _payNote = note;
       _error = order == null
           ? (widget.cart.lastError ?? AppLocalizations.of(context).checkoutFailed)
           : null;
@@ -969,7 +989,7 @@ class _CartSheetState extends State<_CartSheet> {
           bottom: MediaQuery.of(context).viewInsets.bottom + Insets.gutter,
         ),
         child: order != null
-            ? _OrderPlacedView(order: order)
+            ? _OrderPlacedView(order: order, payNote: _payNote)
             : ListenableBuilder(
                 listenable: widget.cart,
                 builder: (context, _) {
@@ -1090,9 +1110,10 @@ class _CartSheetState extends State<_CartSheet> {
 
 /// Checkout details: who and where. Payment is cash on delivery.
 class _CheckoutSheet extends StatefulWidget {
-  const _CheckoutSheet({this.initialName});
+  const _CheckoutSheet({this.initialName, this.methods = const ['cod']});
 
   final String? initialName;
+  final List<String> methods;
 
   @override
   State<_CheckoutSheet> createState() => _CheckoutSheetState();
@@ -1105,6 +1126,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
   final TextEditingController _address = TextEditingController();
   final TextEditingController _city = TextEditingController();
   String? _formError;
+  String _method = 'cod';
 
   @override
   void dispose() {
@@ -1159,6 +1181,28 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
               decoration: InputDecoration(labelText: AppLocalizations.of(context).fieldCity),
               textCapitalization: TextCapitalization.words,
             ),
+            if (widget.methods.length > 1) ...[
+              const SizedBox(height: Insets.md),
+              Text(AppLocalizations.of(context).payMethod, style: AppText.bodyStrong),
+              const SizedBox(height: Insets.xs),
+              Wrap(
+                spacing: Insets.sm,
+                children: [
+                  for (final m in widget.methods)
+                    ChoiceChip(
+                      label: Text(m == 'cod'
+                          ? AppLocalizations.of(context).payCodOption
+                          : m == 'paypal'
+                              ? 'PayPal'
+                              : m == 'whop'
+                                  ? AppLocalizations.of(context).payCardWhop
+                                  : m),
+                      selected: _method == m,
+                      onSelected: (_) => setState(() => _method = m),
+                    ),
+                ],
+              ),
+            ],
             if (_formError != null) ...[
               const SizedBox(height: Insets.sm),
               Text(_formError!,
@@ -1180,6 +1224,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                   'phone': _phone.text,
                   'address': _address.text,
                   'city': _city.text,
+                  'method': _method,
                 });
               },
               style: FilledButton.styleFrom(
@@ -1200,9 +1245,10 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
 
 /// Confirmation after an order is placed.
 class _OrderPlacedView extends StatelessWidget {
-  const _OrderPlacedView({required this.order});
+  const _OrderPlacedView({required this.order, this.payNote});
 
   final Map<String, dynamic> order;
+  final String? payNote;
 
   @override
   Widget build(BuildContext context) {
@@ -1229,6 +1275,10 @@ class _OrderPlacedView extends StatelessWidget {
             AppLocalizations.of(context).orderCodLine(id),
             style: AppText.caption,
           ),
+        ],
+        if (payNote != null) ...[
+          const SizedBox(height: Insets.sm),
+          Text(payNote!, style: AppText.caption, textAlign: TextAlign.center),
         ],
         const SizedBox(height: Insets.lg),
         FilledButton(

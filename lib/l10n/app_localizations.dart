@@ -391,6 +391,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get done;
+
+  /// No description provided for @payMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get payMethod;
+
+  /// No description provided for @payCodOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash on delivery'**
+  String get payCodOption;
+
+  /// No description provided for @payCardWhop.
+  ///
+  /// In en, this message translates to:
+  /// **'Card (Whop)'**
+  String get payCardWhop;
+
+  /// No description provided for @payOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the payment in the page that opened. Your order is confirmed as paid once the payment provider tells us.'**
+  String get payOpened;
+
+  /// No description provided for @payRedirectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Order placed, but the payment page could not open. It stays unpaid; you can pay on delivery.'**
+  String get payRedirectFailed;
 }
 
 class _AppLocalizationsDelegate

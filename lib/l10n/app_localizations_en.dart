@@ -181,4 +181,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get done => 'Done';
+
+  @override
+  String get payMethod => 'Payment method';
+
+  @override
+  String get payCodOption => 'Cash on delivery';
+
+  @override
+  String get payCardWhop => 'Card (Whop)';
+
+  @override
+  String get payOpened =>
+      'Finish the payment in the page that opened. Your order is confirmed as paid once the payment provider tells us.';
+
+  @override
+  String get payRedirectFailed =>
+      'Order placed, but the payment page could not open. It stays unpaid; you can pay on delivery.';
 }

@@ -83,6 +83,24 @@ class CartController extends ChangeNotifier {
     return currency.isEmpty ? grouped : '$grouped $currency';
   }
 
+  /// Hosted checkout URL for a placed order, or null when the server refuses.
+  Future<String?> payUrl(String orderId, String provider) async {
+    try {
+      return await _api.paymentCheckoutUrl(orderId, provider);
+    } catch (e) {
+      if (e is ApiException && e.status != null) lastError = e.message;
+      return null;
+    }
+  }
+
+  Future<List<String>> paymentMethods() async {
+    try {
+      return await _api.paymentMethods();
+    } catch (_) {
+      return const ['cod'];
+    }
+  }
+
   /// Place the order (cash on delivery). Returns the order map on success, null on
   /// failure (offline / validation error); the cart is kept on failure.
   Future<Map<String, dynamic>?> checkout({

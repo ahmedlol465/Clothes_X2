@@ -459,6 +459,20 @@ class SmartWardrobeApi {
   Future<Map<String, dynamic>> shopCheckout(Map<String, dynamic> body) async =>
       Map<String, dynamic>.from(await _client.post('/shop/checkout', body));
 
+  /// Payment methods the server offers (`cod` always, online ones once configured).
+  Future<List<String>> paymentMethods() async {
+    final res = await _client.get('/payments/methods');
+    final list = (res is Map ? res['methods'] : null) as List? ?? const [];
+    return [for (final m in list) if (m is Map) '${m['id']}'];
+  }
+
+  /// Hosted checkout URL for an order (`POST /payments/orders/:id/checkout`).
+  Future<String> paymentCheckoutUrl(String orderId, String provider) async {
+    final res = Map<String, dynamic>.from(await _client.post(
+        '/payments/orders/$orderId/checkout', {'provider': provider}));
+    return '${res['url']}';
+  }
+
   /// The user's simulated orders, newest first (`GET /shop/orders`).
   Future<Map<String, dynamic>> shopOrders() async =>
       Map<String, dynamic>.from(await _client.get('/shop/orders'));

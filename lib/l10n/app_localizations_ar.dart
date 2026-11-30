@@ -182,4 +182,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get done => 'تم';
+
+  @override
+  String get payMethod => 'طريقة الدفع';
+
+  @override
+  String get payCodOption => 'الدفع عند الاستلام';
+
+  @override
+  String get payCardWhop => 'بطاقة (Whop)';
+
+  @override
+  String get payOpened =>
+      'أكمل الدفع في الصفحة اللي اتفتحت. الطلب بيتأكد كمدفوع لما شركة الدفع تبلّغنا.';
+
+  @override
+  String get payRedirectFailed =>
+      'الطلب اتسجل لكن صفحة الدفع ماتفتحتش. لسه غير مدفوع وتقدر تدفع عند الاستلام.';
 }
