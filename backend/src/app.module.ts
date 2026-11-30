@@ -15,6 +15,7 @@ import { WeatherModule } from './modules/weather/weather.module';
 import { UsersModule } from './modules/users/users.module';
 import { OutfitsModule } from './modules/outfits/outfits.module';
 import { ShopModule } from './modules/shop/shop.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { ScrapingModule } from './scraping/scraping.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { StylistModule } from './modules/stylist/stylist.module';
@@ -43,6 +44,7 @@ import { TryonModule } from './modules/tryon/tryon.module';
     UsersModule,
     OutfitsModule,
     ShopModule,
+    PaymentsModule,
     ScrapingModule,
     AdminModule,
     StylistModule,

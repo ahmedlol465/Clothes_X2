@@ -296,9 +296,34 @@ export class ShopOrder {
   @Column({ length: 12, default: 'cod' })
   paymentMethod: string;
 
-  /** unpaid | paid | failed | refunded */
+  /** unpaid | pending | paid | failed | mismatch | refunded */
   @Column({ length: 12, default: 'unpaid' })
   paymentStatus: string;
+
+  /** Online gateway used for this order (paypal, whop), null for cash on delivery. */
+  @Column({ type: 'varchar', length: 12, nullable: true })
+  paymentProvider: string | null;
+
+  /** The gateway's id for the payment attempt; webhooks must match it. */
+  @Index()
+  @Column({ type: 'varchar', length: 96, nullable: true })
+  paymentRef: string | null;
+
+  /** What the gateway was asked to charge, in USD. Webhook amounts are checked against it. */
+  @Column({
+    type: 'decimal',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    transformer: {
+      to: (value: number | null) => (value === null ? null : value),
+      from: (value: string | null) => (value === null ? null : Number(value)),
+    },
+  })
+  amountUsd: number | null;
+
+  @Column({ type: 'datetime', nullable: true })
+  paidAt: Date | null;
 
   /** Delivery details entered at checkout: {name, phone, address}. */
   @Column({ type: 'json', nullable: true })

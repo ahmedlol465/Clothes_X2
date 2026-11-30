@@ -74,7 +74,7 @@ setInterval(() => {
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
-  const app = await NestFactory.create(AppModule, { bufferLogs: false });
+  const app = await NestFactory.create(AppModule, { bufferLogs: false, rawBody: true });
 
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
