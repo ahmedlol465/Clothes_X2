@@ -336,6 +336,7 @@ export class ShopService {
         currency,
         imageUrl: (product as any).imageUrl ?? null,
         store: (product as any).store ?? null,
+        productUrl: (product as any).productUrl ?? null,
       });
     }
     const contact: Record<string, unknown> = {};
