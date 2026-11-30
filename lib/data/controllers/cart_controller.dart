@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/api/smartwardrobe_api.dart';
 import '../backend_status.dart';
 import '../models.dart';
@@ -12,11 +13,12 @@ class CartEntry {
   int qty;
 }
 
-/// Shopping cart for the simulated checkout.
+/// Shopping cart for the cash-on-delivery checkout.
 ///
 /// The cart itself is session state (like the wishlist taps before they
 /// persist); placing the order goes through `POST /shop/checkout`, which
-/// re-prices everything server-side and stores the order as `simulated`.
+/// re-prices everything server-side (store price + markup) and stores a
+/// cash-on-delivery order.
 class CartController extends ChangeNotifier {
   CartController({
     required SmartWardrobeApi api,
@@ -29,6 +31,9 @@ class CartController extends ChangeNotifier {
 
   final List<CartEntry> entries = [];
   bool placing = false;
+
+  /// The server's message for the last failed checkout (e.g. a missing phone), or null.
+  String? lastError;
 
   int get count => entries.fold(0, (sum, e) => sum + e.qty);
 
@@ -78,14 +83,16 @@ class CartController extends ChangeNotifier {
     return currency.isEmpty ? grouped : '$grouped $currency';
   }
 
-  /// Place the order (simulated). Returns the order map on success, null on
+  /// Place the order (cash on delivery). Returns the order map on success, null on
   /// failure (offline / validation error); the cart is kept on failure.
   Future<Map<String, dynamic>?> checkout({
     String? name,
     String? phone,
     String? address,
+    String? city,
   }) async {
     if (entries.isEmpty || placing) return null;
+    lastError = null;
     placing = true;
     notifyListeners();
     try {
@@ -98,6 +105,7 @@ class CartController extends ChangeNotifier {
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
         if (address != null && address.trim().isNotEmpty)
           'address': address.trim(),
+        if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
       });
       final order = res['order'];
       if (order is Map) {
@@ -107,7 +115,11 @@ class CartController extends ChangeNotifier {
       }
       return null;
     } catch (e) {
-      _status.markOffline(e);
+      if (e is ApiException && e.status != null) {
+        lastError = e.message;
+      } else {
+        _status.markOffline(e);
+      }
       return null;
     } finally {
       placing = false;

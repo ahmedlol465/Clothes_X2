@@ -909,7 +909,7 @@ class _CatalogSectionState extends State<_CatalogSection> {
 }
 
 /// Cart sheet: the picks the user added, with quantity steppers, a total
-/// and the entry into the simulated checkout.
+/// and the entry into the checkout.
 class _CartSheet extends StatefulWidget {
   const _CartSheet({required this.cart});
 
@@ -944,12 +944,15 @@ class _CartSheetState extends State<_CartSheet> {
       name: details['name'],
       phone: details['phone'],
       address: details['address'],
+      city: details['city'],
     );
     if (!mounted) return;
     setState(() {
       _checkingOut = false;
       _order = order;
-      _error = order == null ? 'Checkout failed. Is the backend running?' : null;
+      _error = order == null
+          ? (widget.cart.lastError ?? 'Checkout failed. Is the backend running?')
+          : null;
     });
   }
 
@@ -1046,7 +1049,7 @@ class _CartSheetState extends State<_CartSheet> {
                         ),
                         const SizedBox(height: Insets.sm),
                         Text(
-                          'Demo checkout - no real payment is made.',
+                          'Pay cash on delivery.',
                           style: AppText.caption,
                         ),
                         if (_error != null) ...[
@@ -1084,8 +1087,7 @@ class _CartSheetState extends State<_CartSheet> {
   }
 }
 
-/// Simulated checkout details: who and where. No payment fields - the order
-/// is stored as `simulated` on the backend.
+/// Checkout details: who and where. Payment is cash on delivery.
 class _CheckoutSheet extends StatefulWidget {
   const _CheckoutSheet({this.initialName});
 
@@ -1100,12 +1102,15 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
       TextEditingController(text: widget.initialName ?? '');
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _address = TextEditingController();
+  final TextEditingController _city = TextEditingController();
+  String? _formError;
 
   @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
     _address.dispose();
+    _city.dispose();
     super.dispose();
   }
 
@@ -1126,7 +1131,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
             Text('Checkout', style: AppText.h3),
             const SizedBox(height: Insets.sm),
             Text(
-              'Simulated purchase - no real payment is made.',
+              'Cash on delivery. You pay when the order arrives.',
               style: AppText.caption,
             ),
             const SizedBox(height: Insets.md),
@@ -1147,13 +1152,35 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
               decoration: const InputDecoration(labelText: 'Delivery address'),
               textCapitalization: TextCapitalization.sentences,
             ),
+            const SizedBox(height: Insets.sm),
+            TextField(
+              controller: _city,
+              decoration: const InputDecoration(labelText: 'City'),
+              textCapitalization: TextCapitalization.words,
+            ),
+            if (_formError != null) ...[
+              const SizedBox(height: Insets.sm),
+              Text(_formError!,
+                  style: AppText.caption.copyWith(color: AppColors.danger)),
+            ],
             const SizedBox(height: Insets.lg),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop({
-                'name': _name.text,
-                'phone': _phone.text,
-                'address': _address.text,
-              }),
+              onPressed: () {
+                final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
+                if (_name.text.trim().isEmpty ||
+                    digits.length < 8 ||
+                    _address.text.trim().isEmpty) {
+                  setState(() => _formError =
+                      'Please enter your name, a phone number and the delivery address.');
+                  return;
+                }
+                Navigator.of(context).pop({
+                  'name': _name.text,
+                  'phone': _phone.text,
+                  'address': _address.text,
+                  'city': _city.text,
+                });
+              },
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(46),
                 textStyle: AppText.button,
@@ -1170,7 +1197,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
   }
 }
 
-/// Confirmation after a simulated order is placed.
+/// Confirmation after an order is placed.
 class _OrderPlacedView extends StatelessWidget {
   const _OrderPlacedView({required this.order});
 
@@ -1178,7 +1205,7 @@ class _OrderPlacedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final id = '${order['id'] ?? ''}';
+    final id = '${order['orderNumber'] ?? order['id'] ?? ''}';
     final total = order['total'];
     final currency = '${order['currency'] ?? ''}'.trim();
     final items = (order['items'] as List?) ?? const [];
@@ -1198,7 +1225,7 @@ class _OrderPlacedView extends StatelessWidget {
         if (id.isNotEmpty) ...[
           const SizedBox(height: Insets.xs),
           Text(
-            'Order ${id.length > 8 ? id.substring(0, 8) : id} (simulated)',
+            'Order $id - pay cash on delivery',
             style: AppText.caption,
           ),
         ],
