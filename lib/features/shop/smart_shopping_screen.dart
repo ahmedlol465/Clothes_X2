@@ -8,6 +8,7 @@ import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../app.dart' show Routes;
 import '../../data/app_state.dart';
+import '../../l10n/app_localizations.dart';
 import '../../data/assets.dart';
 import '../../data/controllers/cart_controller.dart';
 import '../../data/controllers/shop_controller.dart';
@@ -951,7 +952,7 @@ class _CartSheetState extends State<_CartSheet> {
       _checkingOut = false;
       _order = order;
       _error = order == null
-          ? (widget.cart.lastError ?? 'Checkout failed. Is the backend running?')
+          ? (widget.cart.lastError ?? AppLocalizations.of(context).checkoutFailed)
           : null;
     });
   }
@@ -977,14 +978,14 @@ class _CartSheetState extends State<_CartSheet> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Your Cart', style: AppText.h3),
+                      Text(AppLocalizations.of(context).yourCart, style: AppText.h3),
                       const SizedBox(height: Insets.md),
                       if (entries.isEmpty)
                         Padding(
                           padding:
                               const EdgeInsets.symmetric(vertical: Insets.xl),
                           child: Text(
-                            'Your cart is empty. Add pieces from the picks below.',
+                            AppLocalizations.of(context).cartEmpty,
                             style: AppText.caption,
                           ),
                         )
@@ -1038,7 +1039,7 @@ class _CartSheetState extends State<_CartSheet> {
                         Row(
                           children: [
                             Expanded(
-                              child: Text('Total', style: AppText.bodyStrong),
+                              child: Text(AppLocalizations.of(context).total, style: AppText.bodyStrong),
                             ),
                             Text(
                               widget.cart.totalText,
@@ -1049,7 +1050,7 @@ class _CartSheetState extends State<_CartSheet> {
                         ),
                         const SizedBox(height: Insets.sm),
                         Text(
-                          'Pay cash on delivery.',
+                          AppLocalizations.of(context).payCod,
                           style: AppText.caption,
                         ),
                         if (_error != null) ...[
@@ -1073,8 +1074,8 @@ class _CartSheetState extends State<_CartSheet> {
                           ),
                           child: Text(
                             _checkingOut || widget.cart.placing
-                                ? 'Placing your order…'
-                                : 'Checkout',
+                                ? AppLocalizations.of(context).placingOrder
+                                : AppLocalizations.of(context).checkout,
                           ),
                         ),
                       ],
@@ -1128,34 +1129,34 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Checkout', style: AppText.h3),
+            Text(AppLocalizations.of(context).checkout, style: AppText.h3),
             const SizedBox(height: Insets.sm),
             Text(
-              'Cash on delivery. You pay when the order arrives.',
+              AppLocalizations.of(context).codNote,
               style: AppText.caption,
             ),
             const SizedBox(height: Insets.md),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).fieldName),
               textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: Insets.sm),
             TextField(
               controller: _phone,
-              decoration: const InputDecoration(labelText: 'Phone'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).fieldPhone),
               keyboardType: TextInputType.phone,
             ),
             const SizedBox(height: Insets.sm),
             TextField(
               controller: _address,
-              decoration: const InputDecoration(labelText: 'Delivery address'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).fieldAddress),
               textCapitalization: TextCapitalization.sentences,
             ),
             const SizedBox(height: Insets.sm),
             TextField(
               controller: _city,
-              decoration: const InputDecoration(labelText: 'City'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).fieldCity),
               textCapitalization: TextCapitalization.words,
             ),
             if (_formError != null) ...[
@@ -1171,7 +1172,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                     digits.length < 8 ||
                     _address.text.trim().isEmpty) {
                   setState(() => _formError =
-                      'Please enter your name, a phone number and the delivery address.');
+                      AppLocalizations.of(context).checkoutFormError);
                   return;
                 }
                 Navigator.of(context).pop({
@@ -1188,7 +1189,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                   borderRadius: Radii.pillRadius,
                 ),
               ),
-              child: const Text('Place order'),
+              child: Text(AppLocalizations.of(context).placeOrder),
             ),
           ],
         ),
@@ -1215,17 +1216,17 @@ class _OrderPlacedView extends StatelessWidget {
         const SizedBox(height: Insets.lg),
         const SwIconBadge(icon: SwIcon.check, size: 56, iconSize: 26),
         const SizedBox(height: Insets.md),
-        Text('Order placed', style: AppText.h3),
+        Text(AppLocalizations.of(context).orderPlaced, style: AppText.h3),
         const SizedBox(height: Insets.sm),
         Text(
-          '${items.length} item${items.length == 1 ? '' : 's'}'
+          AppLocalizations.of(context).itemsCount(items.length) +
           '${total != null ? ' • $total${currency.isEmpty ? '' : ' $currency'}' : ''}',
           style: AppText.bodyStrong,
         ),
         if (id.isNotEmpty) ...[
           const SizedBox(height: Insets.xs),
           Text(
-            'Order $id - pay cash on delivery',
+            AppLocalizations.of(context).orderCodLine(id),
             style: AppText.caption,
           ),
         ],
@@ -1239,7 +1240,7 @@ class _OrderPlacedView extends StatelessWidget {
               borderRadius: Radii.pillRadius,
             ),
           ),
-          child: const Text('Done'),
+          child: Text(AppLocalizations.of(context).done),
         ),
       ],
     );

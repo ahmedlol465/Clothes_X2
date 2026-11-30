@@ -5,6 +5,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../data/app_state.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Admin only: every order, and which source store each product comes from.
 ///
@@ -64,7 +65,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load orders. Admin account and backend running?';
+        _error = AppLocalizations.of(context).adminLoadError;
       });
     }
   }
@@ -75,11 +76,28 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not change the status.')),
+          SnackBar(content: Text(AppLocalizations.of(context).statusChangeError)),
         );
       }
     }
     await _load();
+  }
+
+  String _statusLabel(BuildContext context, String s) {
+    final t = AppLocalizations.of(context);
+    switch (s) {
+      case 'new':
+        return t.statusNew;
+      case 'confirmed':
+        return t.statusConfirmed;
+      case 'shipped':
+        return t.statusShipped;
+      case 'delivered':
+        return t.statusDelivered;
+      case 'cancelled':
+        return t.statusCancelled;
+    }
+    return s;
   }
 
   String _money(dynamic v, [dynamic cur]) =>
@@ -91,15 +109,15 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     return SwScreen(
       child: Column(
         children: [
-          const SwAppBar(title: 'Orders'),
+          SwAppBar(title: AppLocalizations.of(context).adminOrdersTitle),
           if (!_loading && _error == null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
               child: Row(
                 children: [
-                  _stat('Orders', '${_stats['orders'] ?? 0}'),
-                  _stat('New', '${byStatus['new'] ?? 0}'),
-                  _stat('Revenue', _money(_stats['revenue'])),
+                  _stat(AppLocalizations.of(context).statOrders, '${_stats['orders'] ?? 0}'),
+                  _stat(AppLocalizations.of(context).statNew, '${byStatus['new'] ?? 0}'),
+                  _stat(AppLocalizations.of(context).statRevenue, _money(_stats['revenue'])),
                 ],
               ),
             ),
@@ -107,11 +125,11 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             padding: const EdgeInsets.all(Insets.lg),
             child: Row(
               children: [
-                SwChip(label: 'Orders', selected: _tab == 'orders', onTap: () => setState(() => _tab = 'orders')),
+                SwChip(label: AppLocalizations.of(context).tabOrders, selected: _tab == 'orders', onTap: () => setState(() => _tab = 'orders')),
                 const SizedBox(width: Insets.sm),
-                SwChip(label: 'Buy list', selected: _tab == 'buy', onTap: () => setState(() => _tab = 'buy')),
+                SwChip(label: AppLocalizations.of(context).tabBuyList, selected: _tab == 'buy', onTap: () => setState(() => _tab = 'buy')),
                 const SizedBox(width: Insets.sm),
-                SwChip(label: 'Customers', selected: _tab == 'customers', onTap: () => setState(() => _tab = 'customers')),
+                SwChip(label: AppLocalizations.of(context).tabCustomers, selected: _tab == 'customers', onTap: () => setState(() => _tab = 'customers')),
               ],
             ),
           ),
@@ -159,7 +177,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                 Padding(
                   padding: const EdgeInsets.only(right: Insets.sm),
                   child: SwChip(
-                    label: s.isEmpty ? 'All' : s,
+                    label: s.isEmpty ? AppLocalizations.of(context).filterAll : _statusLabel(context, s),
                     selected: _status == s,
                     dense: true,
                     onTap: () {
@@ -172,7 +190,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           ),
         ),
         const SizedBox(height: Insets.md),
-        if (_orders.isEmpty) Text('No orders yet.', style: AppText.body),
+        if (_orders.isEmpty) Text(AppLocalizations.of(context).noOrdersYet, style: AppText.body),
         for (final o in _orders) _orderCard(Map<String, dynamic>.from(o as Map)),
       ],
     );
@@ -191,7 +209,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             Row(
               children: [
                 Expanded(child: Text('${o['orderNumber'] ?? o['id']}', style: AppText.bodyStrong)),
-                SwChip(label: '${o['status']}', dense: true, selected: true),
+                SwChip(label: _statusLabel(context, '${o['status']}'), dense: true, selected: true),
               ],
             ),
             const SizedBox(height: Insets.xs),
@@ -202,12 +220,12 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Text(
-                  '${(l as Map)['qty']}x ${l['name']}  |  from: ${l['store'] ?? 'unknown'}  |  store ${_money(l['storePrice'])} -> ${_money(l['price'])}',
+                  '${(l as Map)['qty']}x ${l['name']}  |  ${AppLocalizations.of(context).fromStore('${l['store'] ?? '-'}')}  |  store ${_money(l['storePrice'])} -> ${_money(l['price'])}',
                   style: AppText.caption,
                 ),
               ),
             const SizedBox(height: Insets.xs),
-            Text('Total ${_money(o['total'], o['currency'])}  (${o['paymentMethod']}, ${o['paymentStatus']})',
+            Text(AppLocalizations.of(context).orderTotalLine(_money(o['total'], o['currency']), '${o['paymentMethod']}', '${o['paymentStatus']}'),
                 style: AppText.bodyStrong),
             if (moves.isNotEmpty) ...[
               const SizedBox(height: Insets.sm),
@@ -216,7 +234,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                 children: [
                   for (final m in moves)
                     SwChip(
-                      label: m == 'cancelled' ? 'Cancel' : 'Mark $m',
+                      label: m == 'cancelled' ? AppLocalizations.of(context).cancelOrder : AppLocalizations.of(context).markStatus(_statusLabel(context, m)),
                       dense: true,
                       tone: SwChipTone.neutral,
                       onTap: () => _move('${o['id']}', m),
@@ -234,7 +252,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
       children: [
-        if (_customers.isEmpty) Text('No customers yet.', style: AppText.body),
+        if (_customers.isEmpty) Text(AppLocalizations.of(context).noCustomersYet, style: AppText.body),
         for (final c in _customers) _customerCard(Map<String, dynamic>.from(c as Map)),
       ],
     );
@@ -252,7 +270,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
               children: [
                 Expanded(child: Text('${c['name'] ?? '-'}', style: AppText.bodyStrong)),
                 if (c['lastStatus'] != null)
-                  SwChip(label: '${c['lastStatus']}', dense: true, selected: true),
+                  SwChip(label: _statusLabel(context, '${c['lastStatus']}'), dense: true, selected: true),
               ],
             ),
             const SizedBox(height: Insets.xs),
@@ -260,11 +278,11 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             if (c['address'] != null) Text('${c['address']}', style: AppText.caption),
             const Divider(),
             Text(
-              '${c['orders']} orders (${c['cancelled']} cancelled)  |  spent ${_money(c['spent'], c['currency'])}',
+              AppLocalizations.of(context).customerOrdersLine('${c['orders']}', '${c['cancelled']}', _money(c['spent'], c['currency'])),
               style: AppText.caption,
             ),
-            if (stores.isNotEmpty) Text('Stores: $stores', style: AppText.caption),
-            Text('Last order: ${c['lastOrderNumber'] ?? '-'}', style: AppText.caption),
+            if (stores.isNotEmpty) Text(AppLocalizations.of(context).storesLabel(stores), style: AppText.caption),
+            Text(AppLocalizations.of(context).lastOrderLabel('${c['lastOrderNumber'] ?? '-'}'), style: AppText.caption),
           ],
         ),
       ),
@@ -275,7 +293,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
       children: [
-        if (_stores.isEmpty) Text('Nothing to buy: no new or confirmed orders.', style: AppText.body),
+        if (_stores.isEmpty) Text(AppLocalizations.of(context).nothingToBuy, style: AppText.body),
         for (final s in _stores) _storeCard(Map<String, dynamic>.from(s as Map)),
       ],
     );
@@ -291,7 +309,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           children: [
             Text('${s['store']}', style: AppText.h4),
             Text(
-              'Pay store ${_money(s['storeCost'])}  |  customers ${_money(s['customerTotal'])}  |  margin ${_money(s['margin'])}',
+              AppLocalizations.of(context).payStore(_money(s['storeCost']), _money(s['customerTotal']), _money(s['margin'])),
               style: AppText.caption,
             ),
             const Divider(),

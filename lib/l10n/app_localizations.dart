@@ -121,6 +121,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose language'**
   String get chooseLanguage;
+
+  /// No description provided for @adminOrdersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get adminOrdersTitle;
+
+  /// No description provided for @statOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get statOrders;
+
+  /// No description provided for @statNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get statNew;
+
+  /// No description provided for @statRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get statRevenue;
+
+  /// No description provided for @tabOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get tabOrders;
+
+  /// No description provided for @tabBuyList.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy list'**
+  String get tabBuyList;
+
+  /// No description provided for @tabCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get tabCustomers;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @statusNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get statusNew;
+
+  /// No description provided for @statusConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get statusConfirmed;
+
+  /// No description provided for @statusShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipped'**
+  String get statusShipped;
+
+  /// No description provided for @statusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get statusDelivered;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// No description provided for @noOrdersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet.'**
+  String get noOrdersYet;
+
+  /// No description provided for @noCustomersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No customers yet.'**
+  String get noCustomersYet;
+
+  /// No description provided for @nothingToBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to buy: no new or confirmed orders.'**
+  String get nothingToBuy;
+
+  /// No description provided for @cancelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelOrder;
+
+  /// No description provided for @markStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {status}'**
+  String markStatus(String status);
+
+  /// No description provided for @adminLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load orders. Admin account and backend running?'**
+  String get adminLoadError;
+
+  /// No description provided for @statusChangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the status.'**
+  String get statusChangeError;
+
+  /// No description provided for @orderTotalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {total} ({method}, {payment})'**
+  String orderTotalLine(String total, String method, String payment);
+
+  /// No description provided for @fromStore.
+  ///
+  /// In en, this message translates to:
+  /// **'from: {store}'**
+  String fromStore(String store);
+
+  /// No description provided for @customerOrdersLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{orders} orders ({cancelled} cancelled) | spent {spent}'**
+  String customerOrdersLine(String orders, String cancelled, String spent);
+
+  /// No description provided for @storesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stores: {stores}'**
+  String storesLabel(String stores);
+
+  /// No description provided for @lastOrderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last order: {number}'**
+  String lastOrderLabel(String number);
+
+  /// No description provided for @payStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay store {cost} | customers {customers} | margin {margin}'**
+  String payStore(String cost, String customers, String margin);
+
+  /// No description provided for @adminMenuOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin: Orders'**
+  String get adminMenuOrders;
+
+  /// No description provided for @yourCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cart'**
+  String get yourCart;
+
+  /// No description provided for @cartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cart is empty. Add pieces from the picks below.'**
+  String get cartEmpty;
+
+  /// No description provided for @total.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get total;
+
+  /// No description provided for @payCod.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay cash on delivery.'**
+  String get payCod;
+
+  /// No description provided for @placingOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Placing your order…'**
+  String get placingOrder;
+
+  /// No description provided for @checkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout'**
+  String get checkout;
+
+  /// No description provided for @checkoutFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout failed. Is the backend running?'**
+  String get checkoutFailed;
+
+  /// No description provided for @codNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash on delivery. You pay when the order arrives.'**
+  String get codNote;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get fieldName;
+
+  /// No description provided for @fieldPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get fieldPhone;
+
+  /// No description provided for @fieldAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery address'**
+  String get fieldAddress;
+
+  /// No description provided for @fieldCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get fieldCity;
+
+  /// No description provided for @checkoutFormError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your name, a phone number and the delivery address.'**
+  String get checkoutFormError;
+
+  /// No description provided for @placeOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Place order'**
+  String get placeOrder;
+
+  /// No description provided for @orderPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Order placed'**
+  String get orderPlaced;
+
+  /// No description provided for @itemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String itemsCount(int count);
+
+  /// No description provided for @orderCodLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {id} - pay cash on delivery'**
+  String orderCodLine(String id);
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
 }
 
 class _AppLocalizationsDelegate

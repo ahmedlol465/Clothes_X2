@@ -91,7 +91,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               entry(AppLocalizations.of(context).language, _chooseLanguage),
               if (widget._accountController.profile?.isAdmin ?? false)
                 entry(
-                  'Admin: Orders',
+                  AppLocalizations.of(context).adminMenuOrders,
                   () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const AdminOrdersScreen(),
