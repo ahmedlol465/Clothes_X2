@@ -30,6 +30,13 @@ describe('WhopProvider', () => {
     expect(req.redirect_url).toBe('https://a/r');
   });
 
+  it('puts the inline plan under WHOP_PRODUCT_ID when set', async () => {
+    const create = jest.fn(async () => ({ id: 'ch_1', purchase_url: 'u' }));
+    const p = new WhopProvider({ ...env, WHOP_PRODUCT_ID: 'prod_x' }, () => ({ checkoutConfigurations: { create } }));
+    await p.createSession({ orderId: 'o1', orderNumber: 'CX-1', amountUsd: 5, description: 'd', returnUrl: 'r', cancelUrl: 'c' });
+    expect((create.mock.calls[0] as any[])[0].variant.product_id).toBe('prod_x');
+  });
+
   it('accepts a correctly signed payment.succeeded', async () => {
     const body = event('payment.succeeded');
     const out = await new WhopProvider(env).parseWebhook(body, sign(body));

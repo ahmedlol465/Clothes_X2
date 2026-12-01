@@ -46,6 +46,7 @@ export class WhopProvider implements PaymentProvider {
         billing_type: 'one_time',
         initial_price: input.amountUsd,
         currency: 'usd',
+        ...(this.env.WHOP_PRODUCT_ID ? { product_id: this.env.WHOP_PRODUCT_ID } : {}),
       },
       metadata: { orderId: input.orderId, orderNumber: input.orderNumber },
       redirect_url: input.returnUrl,
