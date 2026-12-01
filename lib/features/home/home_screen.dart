@@ -16,7 +16,6 @@ import '../../data/controllers/outfits_controller.dart';
 import '../../data/controllers/planner_controller.dart';
 import '../../data/controllers/wardrobe_controller.dart';
 import '../../data/backend_status.dart';
-import '../../data/assets.dart';
 import '../../data/models.dart';
 import '../shell/main_shell.dart';
 
