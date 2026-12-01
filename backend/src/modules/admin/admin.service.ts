@@ -10,7 +10,7 @@ import { CalendarEvent } from '../../database/entities/planner.entity';
 import { OutfitFeedback } from '../../database/entities/outfit.entity';
 import { AIUsage } from '../../database/entities/ai.entity';
 import { ShopOrder } from '../../database/entities/shopping.entity';
-import { buyList, canMove, customerList, ORDER_STATUSES } from './orders-summary';
+import { buyList, canMove, customerList, isSettled, ORDER_STATUSES } from './orders-summary';
 
 const groupBy = (rows: any[], key: string) => {
   const out: Record<string, number> = {};
@@ -49,6 +49,10 @@ export class AdminService {
       status: o.status,
       paymentMethod: o.paymentMethod,
       paymentStatus: o.paymentStatus,
+      paymentProvider: o.paymentProvider,
+      amountUsd: o.amountUsd,
+      fxRate: o.fxRate,
+      paidAt: o.paidAt,
       total: o.total,
       currency: o.currency,
       contact: o.contact,
@@ -60,13 +64,14 @@ export class AdminService {
   }
 
   /** Orders, newest first. Filters: status, store (exact name). */
-  async orders(status?: string, store?: string) {
+  async orders(status?: string, store?: string, payment?: string) {
     const all = await this.orderRepo.find({ order: { createdAt: 'DESC' }, take: 500 });
     const users = await this.userRepo.find({ select: { id: true, name: true } });
     const names: Record<string, string> = {};
     for (const u of users) names[u.id] = (u as any).name ?? '';
     const rows = all
       .filter((o) => !status || o.status === status)
+      .filter((o) => !payment || o.paymentStatus === payment)
       .filter((o) => !store || (o.items ?? []).some((l: any) => l.store === store))
       .map((o) => this.orderView(o, names));
     return { count: rows.length, orders: rows };
@@ -90,6 +95,10 @@ export class AdminService {
     o.status = status;
     // Cash on delivery is paid when the parcel is delivered.
     if (status === 'delivered' && o.paymentMethod === 'cod') o.paymentStatus = 'paid';
+    // Cancelling an order the customer already paid online means money to give back.
+    if (status === 'cancelled' && o.paymentMethod !== 'cod' && o.paymentStatus === 'paid') {
+      o.paymentStatus = 'refund_due';
+    }
     await this.orderRepo.save(o);
     return this.orderView(o);
   }
@@ -97,7 +106,9 @@ export class AdminService {
   /** Open orders grouped by source store: what to buy, store cost, customer total, margin. */
   async buyList() {
     const open = await this.orderRepo.find({ order: { createdAt: 'ASC' }, take: 500 });
-    const active = open.filter((o) => o.status === 'new' || o.status === 'confirmed');
+    const active = open.filter(
+      (o) => (o.status === 'new' || o.status === 'confirmed') && isSettled(o),
+    );
     return { orders: active.length, stores: buyList(active) };
   }
 
@@ -117,7 +128,7 @@ export class AdminService {
     let revenue = 0;
     for (const o of all) {
       byStatus[o.status] = (byStatus[o.status] || 0) + 1;
-      if (o.status !== 'cancelled') revenue += Number(o.total) || 0;
+      if (o.status !== 'cancelled' && isSettled(o)) revenue += Number(o.total) || 0;
     }
     return {
       orders: all.length,

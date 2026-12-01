@@ -98,3 +98,12 @@ export function customerList(orders: CustomerOrder[], names: Record<string, stri
     }))
     .sort((a, b) => new Date(b.lastOrderAt).getTime() - new Date(a.lastOrderAt).getTime());
 }
+
+/**
+ * An order we can act on and count as sales: cash on delivery, or an online
+ * order whose payment was confirmed. Unpaid online orders are not bought from
+ * stores and are not revenue.
+ */
+export function isSettled(o: { paymentMethod?: string | null; paymentStatus?: string | null }): boolean {
+  return (o.paymentMethod ?? 'cod') === 'cod' || o.paymentStatus === 'paid';
+}

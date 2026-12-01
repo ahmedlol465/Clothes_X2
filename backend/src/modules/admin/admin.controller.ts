@@ -45,8 +45,12 @@ export class AdminController {
 
   @Get('orders')
   @Roles(UserRole.ADMIN)
-  orders(@Query('status') status?: string, @Query('store') store?: string) {
-    return this.admin.orders(status, store);
+  orders(
+    @Query('status') status?: string,
+    @Query('store') store?: string,
+    @Query('payment') payment?: string,
+  ) {
+    return this.admin.orders(status, store, payment);
   }
 
   @Get('customers')

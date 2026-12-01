@@ -1,4 +1,4 @@
-import { buyList, canMove, customerList } from './orders-summary';
+import { isSettled, buyList, canMove, customerList } from './orders-summary';
 
 describe('orders summary', () => {
   it('groups lines by store and skips cancelled orders', () => {
@@ -38,5 +38,14 @@ describe('orders summary', () => {
     expect(u1.stores.sort()).toEqual(['S1', 'S2']);
     expect(rows.find((r) => r.userId === 'u2')!.spent).toBe(0);
     expect(rows[0].userId).toBe('u1');
+  });
+});
+
+describe('isSettled', () => {
+  it('counts cod and paid online orders only', () => {
+    expect(isSettled({ paymentMethod: 'cod', paymentStatus: 'unpaid' })).toBe(true);
+    expect(isSettled({ paymentMethod: 'whop', paymentStatus: 'paid' })).toBe(true);
+    expect(isSettled({ paymentMethod: 'whop', paymentStatus: 'pending' })).toBe(false);
+    expect(isSettled({ paymentMethod: 'paypal', paymentStatus: 'mismatch' })).toBe(false);
   });
 });

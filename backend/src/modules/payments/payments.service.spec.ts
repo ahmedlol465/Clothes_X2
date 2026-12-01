@@ -40,6 +40,27 @@ describe('toUsd', () => {
   });
 });
 
+describe('pending payments', () => {
+  it('expires stale pending online orders, cancels them, and flags a late payment as refund due', async () => {
+    const order: any = makeOrder({ paymentStatus: 'pending', paymentProvider: 'fake', paymentRef: 'REF1', amountUsd: 36.25, updatedAt: new Date(Date.now() - 25 * 3600_000) });
+    const repo: any = {
+      find: jest.fn(async () => (Date.now() - order.updatedAt.getTime() > 24 * 3600_000 && order.paymentStatus === 'pending' ? [order] : [])),
+      findOne: jest.fn(async () => order),
+      save: jest.fn(async (o: any) => o),
+    };
+    const provider = new Fake();
+    const svc = new PaymentsService(repo, [provider], { publicBaseUrl: 'https://a' }, { chargeRate: async () => 50 } as any);
+    expect(await svc.expireStale()).toBe(1);
+    expect(order.paymentStatus).toBe('expired');
+    expect(order.status).toBe('cancelled');
+    // late payment: expired -> not matched as pending, but a paid event on a cancelled order is flagged
+    order.paymentStatus = 'pending';
+    provider.outcome = { kind: 'paid', orderId: 'o1', ref: 'REF1', amount: 36.25, currency: 'USD' };
+    await svc.webhook('fake', '{}', {});
+    expect(order.paymentStatus).toBe('refund_due');
+  });
+});
+
 describe('PaymentsService', () => {
   it('fails closed when no rate is available', async () => {
     await expect(setup(makeOrder(), new Fake(), { publicBaseUrl: 'https://a' }, null).svc.start('u1', 'o1', 'fake')).rejects.toThrow(ServiceUnavailableException);

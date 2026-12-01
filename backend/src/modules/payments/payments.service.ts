@@ -3,11 +3,13 @@ import {
   Inject,
   Injectable,
   Logger,
+  OnModuleDestroy,
+  OnModuleInit,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { LessThan, Repository } from 'typeorm';
 
 import { ShopOrder } from '../../database/entities/shopping.entity';
 import { FxService } from './fx.service';
@@ -21,8 +23,13 @@ export interface PaymentsSettings {
 export const PAYMENTS_FX = 'PAYMENTS_FX';
 export const PAYMENTS_SETTINGS = 'PAYMENTS_SETTINGS';
 
+/** An online payment left pending this long is given up on (gateway sessions are short-lived). */
+export const PENDING_PAYMENT_TTL_MS = 24 * 60 * 60 * 1000;
+
 @Injectable()
-export class PaymentsService {
+export class PaymentsService implements OnModuleInit, OnModuleDestroy {
+  private timer?: NodeJS.Timeout;
+
   private readonly log = new Logger('Payments');
 
   constructor(
@@ -31,6 +38,33 @@ export class PaymentsService {
     @Inject(PAYMENTS_SETTINGS) private readonly settings: PaymentsSettings,
     @Inject(PAYMENTS_FX) private readonly fx: FxService,
   ) {}
+
+  onModuleInit() {
+    this.timer = setInterval(() => void this.expireStale().catch(() => undefined), 60 * 60 * 1000);
+    this.timer.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /**
+   * Online orders still waiting for payment after the TTL are cancelled so they
+   * don't linger as "new". A payment that arrives later is flagged refund_due,
+   * never silently accepted. Cash on delivery orders are untouched.
+   */
+  async expireStale(now = Date.now()): Promise<number> {
+    const stale = await this.orders.find({
+      where: { paymentStatus: 'pending', updatedAt: LessThan(new Date(now - PENDING_PAYMENT_TTL_MS)) },
+      take: 200,
+    });
+    for (const o of stale) {
+      o.paymentStatus = 'expired';
+      if (o.status === 'new') o.status = 'cancelled';
+      await this.orders.save(o);
+    }
+    return stale.length;
+  }
 
   private provider(id: string): PaymentProvider {
     const p = this.providers.find((x) => x.id === id);
@@ -114,7 +148,7 @@ export class PaymentsService {
       this.log.warn(`${providerId}: no matching order for ${outcome.orderId}`);
       return { paid: false };
     }
-    if (order.paymentStatus === 'paid') return { paid: true };
+    if (order.paymentStatus === 'paid' || order.paymentStatus === 'refund_due') return { paid: true };
     if (outcome.kind === 'failed') {
       order.paymentStatus = 'failed';
       await this.orders.save(order);
@@ -132,7 +166,8 @@ export class PaymentsService {
       await this.orders.save(order);
       return { paid: false };
     }
-    order.paymentStatus = 'paid';
+    // Money arrived for an order that was cancelled meanwhile: keep the fact, flag a refund.
+    order.paymentStatus = order.status === 'cancelled' ? 'refund_due' : 'paid';
     order.paidAt = new Date();
     await this.orders.save(order);
     return { paid: true };

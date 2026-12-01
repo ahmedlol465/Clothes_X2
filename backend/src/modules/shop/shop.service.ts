@@ -384,6 +384,11 @@ export class ShopService {
     if (order.status !== 'new') {
       throw new BadRequestException(`An order that is ${order.status} cannot be cancelled here.`);
     }
+    if (order.paymentStatus === 'paid' && order.paymentMethod !== 'cod') {
+      throw new BadRequestException(
+        'This order is already paid online. Contact the store to cancel and get a refund.',
+      );
+    }
     order.status = 'cancelled';
     return { order: this.orderDto(await this.orderRepo.save(order)) };
   }
