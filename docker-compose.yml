@@ -1,0 +1,21 @@
+# Optional: a local MariaDB for development, no manual database install.
+#   docker compose up -d db
+# Then use the defaults in backend/.env (DB_HOST=127.0.0.1, DB_USERNAME=root, empty password).
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: smartwardrobe
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  dbdata:

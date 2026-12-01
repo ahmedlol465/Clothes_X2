@@ -203,3 +203,21 @@ skipped on purpose.
   fail on pub get. `flutter upgrade` on the stable channel.
 - Products missing in Smart Shopping: run a scraper (section 5); the demo
   seed only ships a small demo catalog.
+
+## Optional: online payments (PayPal / Whop sandbox)
+
+Cash on delivery works with no setup. Online methods show in the app only when
+their keys and a public URL are set in `backend/.env` (see the payment block in
+`backend/.env.example`). Everything is sandbox / test money by default.
+
+1. Public URL for webhooks (free, no account): `cloudflared tunnel --url http://localhost:3002`
+   and put the printed `https://....trycloudflare.com` in `PUBLIC_API_BASE_URL`
+   (and set `TRUST_PROXY=1`). The URL changes each time the tunnel restarts.
+2. Register webhooks: `<PUBLIC_API_BASE_URL>/api/payments/webhook/paypal` and
+   `.../whop`, then put the PayPal Webhook ID and the Whop signing secret in `.env`.
+3. USD rate is automatic (ExchangeRate-API, +1 EGP, cached; online payment is off
+   if no rate is available). Rates By Exchange Rate API: https://www.exchangerate-api.com
+
+## Optional: database in Docker
+
+`docker compose up -d db` starts MariaDB with the defaults `backend/.env` expects.
