@@ -7,7 +7,7 @@ import { toLegacyItem } from '../planner/planner.service';
 import { Wardrobe, WardrobeItem } from '../../database/entities/wardrobe.entity';
 import { ShoppingItem, ShopOrder, WishlistItem } from '../../database/entities/shopping.entity';
 import { CheckoutDto } from './dto/shop.dto';
-import { customerPrice, uniqueOrderNumber, round2, SHOP_MARKUP_PERCENT, withMarkup } from './pricing';
+import { customerPrice, pageParams, uniqueOrderNumber, round2, SHOP_MARKUP_PERCENT, withMarkup } from './pricing';
 
 @Injectable()
 export class ShopService {
@@ -68,8 +68,9 @@ export class ShopService {
     }
     if (q) qb.andWhere('p.name LIKE :q', { q: `%${q}%` });
     if (query?.inStock !== 'all') qb.andWhere('p.inStock = true');
-    const rows = await qb.take(100).getMany();
-    return { products: rows.map((r) => withMarkup(r)), count: rows.length };
+    const { limit, offset } = pageParams(query);
+    const [rows, total] = await qb.skip(offset).take(limit).getManyAndCount();
+    return { products: rows.map((r) => withMarkup(r)), count: rows.length, total, offset, limit };
   }
 
   async product(id: string) {
@@ -274,6 +275,7 @@ export class ShopService {
       where: { userId },
       order: { createdAt: 'DESC' },
       relations: { shoppingItem: true },
+      take: 200,
     });
     return { wishlist };
   }

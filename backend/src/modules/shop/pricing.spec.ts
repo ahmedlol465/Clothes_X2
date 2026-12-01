@@ -1,4 +1,4 @@
-import { customerPrice, newOrderNumber, round2, uniqueOrderNumber, withMarkup } from './pricing';
+import { pageParams, customerPrice, newOrderNumber, round2, uniqueOrderNumber, withMarkup } from './pricing';
 
 describe('shop pricing', () => {
   it('adds 25% by default', () => {
@@ -38,5 +38,14 @@ describe('uniqueOrderNumber', () => {
     expect(n1).toMatch(/^CX-\d{8}-\d{4}$/);
     const n2 = await uniqueOrderNumber(async () => true);
     expect(n2).toMatch(/^CX-\d{8}-\d{6}$/);
+  });
+});
+
+describe('pageParams', () => {
+  it('defaults to the old 100 and clamps bad input', () => {
+    expect(pageParams({})).toEqual({ limit: 100, offset: 0 });
+    expect(pageParams({ limit: '20', offset: '40' })).toEqual({ limit: 20, offset: 40 });
+    expect(pageParams({ limit: '9999', offset: '-5' })).toEqual({ limit: 100, offset: 0 });
+    expect(pageParams({ limit: 'x', offset: 'y' })).toEqual({ limit: 100, offset: 0 });
   });
 });

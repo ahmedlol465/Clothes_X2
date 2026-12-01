@@ -43,3 +43,13 @@ export async function uniqueOrderNumber(
   const d = now.toISOString().slice(0, 10).replace(/-/g, '');
   return `CX-${d}-${Date.now().toString().slice(-6)}`;
 }
+
+/** ?limit= (1-100, default 100, the old fixed size) and ?offset= (>= 0) from a query object. */
+export function pageParams(query: Record<string, any> | undefined): { limit: number; offset: number } {
+  const limit = Math.floor(Number(query?.limit));
+  const offset = Math.floor(Number(query?.offset));
+  return {
+    limit: Number.isFinite(limit) && limit >= 1 ? Math.min(100, limit) : 100,
+    offset: Number.isFinite(offset) && offset >= 0 ? offset : 0,
+  };
+}
