@@ -20,6 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npx jest
+      - run: npm run test:e2e
       - run: npm run build
 
   flutter:
