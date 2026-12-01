@@ -7,7 +7,7 @@ import { toLegacyItem } from '../planner/planner.service';
 import { Wardrobe, WardrobeItem } from '../../database/entities/wardrobe.entity';
 import { ShoppingItem, ShopOrder, WishlistItem } from '../../database/entities/shopping.entity';
 import { CheckoutDto } from './dto/shop.dto';
-import { customerPrice, newOrderNumber, round2, SHOP_MARKUP_PERCENT, withMarkup } from './pricing';
+import { customerPrice, uniqueOrderNumber, round2, SHOP_MARKUP_PERCENT, withMarkup } from './pricing';
 
 @Injectable()
 export class ShopService {
@@ -356,7 +356,9 @@ export class ShopService {
         total: round2(total),
         currency,
         status: 'new',
-        orderNumber: newOrderNumber(),
+        orderNumber: await uniqueOrderNumber(
+          async (n) => (await this.orderRepo.count({ where: { orderNumber: n } })) > 0,
+        ),
         paymentMethod: 'cod',
         paymentStatus: 'unpaid',
         contact: Object.keys(contact).length ? contact : null,

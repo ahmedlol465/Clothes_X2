@@ -1,4 +1,4 @@
-import { customerPrice, newOrderNumber, round2, withMarkup } from './pricing';
+import { customerPrice, newOrderNumber, round2, uniqueOrderNumber, withMarkup } from './pricing';
 
 describe('shop pricing', () => {
   it('adds 25% by default', () => {
@@ -27,5 +27,16 @@ describe('shop pricing', () => {
 describe('order number', () => {
   it('looks like CX-YYYYMMDD-NNNN', () => {
     expect(newOrderNumber(new Date('2026-11-30T10:00:00Z'))).toMatch(/^CX-20261130-\d{4}$/);
+  });
+});
+
+describe('uniqueOrderNumber', () => {
+  it('skips numbers already taken and falls back to a longer suffix', async () => {
+    const seen = new Set<string>();
+    const n1 = await uniqueOrderNumber(async (n) => { seen.add(n); return seen.size < 3; });
+    expect(seen.size).toBe(3);
+    expect(n1).toMatch(/^CX-\d{8}-\d{4}$/);
+    const n2 = await uniqueOrderNumber(async () => true);
+    expect(n2).toMatch(/^CX-\d{8}-\d{6}$/);
   });
 });

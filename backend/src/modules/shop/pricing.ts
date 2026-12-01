@@ -30,3 +30,16 @@ export function newOrderNumber(now = new Date()): string {
   const d = now.toISOString().slice(0, 10).replace(/-/g, '');
   return `CX-${d}-${Math.floor(1000 + Math.random() * 9000)}`;
 }
+
+/** A fresh order number that no existing order uses (a few tries, then a longer suffix). */
+export async function uniqueOrderNumber(
+  exists: (orderNumber: string) => Promise<boolean>,
+  now = new Date(),
+): Promise<string> {
+  for (let i = 0; i < 5; i++) {
+    const n = newOrderNumber(now);
+    if (!(await exists(n))) return n;
+  }
+  const d = now.toISOString().slice(0, 10).replace(/-/g, '');
+  return `CX-${d}-${Date.now().toString().slice(-6)}`;
+}
