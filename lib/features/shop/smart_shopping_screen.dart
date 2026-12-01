@@ -1203,6 +1203,18 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                 ],
               ),
             ],
+            if (widget.methods.length > 1) ...[
+              const SizedBox(height: Insets.xs),
+              Text(AppLocalizations.of(context).payRateNote, style: AppText.caption),
+              InkWell(
+                onTap: () => launchUrl(Uri.parse('https://www.exchangerate-api.com'),
+                    mode: LaunchMode.externalApplication),
+                child: Text(
+                  'Rates By Exchange Rate API',
+                  style: AppText.caption.copyWith(decoration: TextDecoration.underline),
+                ),
+              ),
+            ],
             if (_formError != null) ...[
               const SizedBox(height: Insets.sm),
               Text(_formError!,

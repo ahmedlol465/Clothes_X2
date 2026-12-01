@@ -199,4 +199,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get payRedirectFailed =>
       'الطلب اتسجل لكن صفحة الدفع ماتفتحتش. لسه غير مدفوع وتقدر تدفع عند الاستلام.';
+
+  @override
+  String get payRateNote => 'الدفع أونلاين بيتحاسب بالدولار بسعر الصرف الحالي.';
 }

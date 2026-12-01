@@ -134,5 +134,6 @@
   "payCodOption": "Cash on delivery",
   "payCardWhop": "Card (Whop)",
   "payOpened": "Finish the payment in the page that opened. Your order is confirmed as paid once the payment provider tells us.",
-  "payRedirectFailed": "Order placed, but the payment page could not open. It stays unpaid; you can pay on delivery."
+  "payRedirectFailed": "Order placed, but the payment page could not open. It stays unpaid; you can pay on delivery.",
+  "payRateNote": "Online payments are charged in USD at the current exchange rate."
 }

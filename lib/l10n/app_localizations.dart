@@ -421,6 +421,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Order placed, but the payment page could not open. It stays unpaid; you can pay on delivery.'**
   String get payRedirectFailed;
+
+  /// No description provided for @payRateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Online payments are charged in USD at the current exchange rate.'**
+  String get payRateNote;
 }
 
 class _AppLocalizationsDelegate

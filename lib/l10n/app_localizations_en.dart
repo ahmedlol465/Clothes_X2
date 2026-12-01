@@ -198,4 +198,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get payRedirectFailed =>
       'Order placed, but the payment page could not open. It stays unpaid; you can pay on delivery.';
+
+  @override
+  String get payRateNote =>
+      'Online payments are charged in USD at the current exchange rate.';
 }
