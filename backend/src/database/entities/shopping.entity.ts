@@ -322,6 +322,19 @@ export class ShopOrder {
   })
   amountUsd: number | null;
 
+  /** EGP per USD actually used for amountUsd (market rate + 1 EGP). */
+  @Column({
+    type: 'decimal',
+    precision: 12,
+    scale: 4,
+    nullable: true,
+    transformer: {
+      to: (value: number | null) => value,
+      from: (value: string | null) => (value === null ? null : Number(value)),
+    },
+  })
+  fxRate: number | null;
+
   @Column({ type: 'datetime', nullable: true })
   paidAt: Date | null;
 

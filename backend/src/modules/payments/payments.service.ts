@@ -10,14 +10,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { ShopOrder } from '../../database/entities/shopping.entity';
+import { FxService } from './fx.service';
 import { sameAmount, toUsd } from './amount';
 import { PAYMENT_PROVIDERS, PaymentOutcome, PaymentProvider } from './payment-provider';
 
 export interface PaymentsSettings {
   /** Public https base of this API as the gateway and the buyer's browser see it. */
   publicBaseUrl: string | null;
-  egpPerUsd: number | null;
 }
+export const PAYMENTS_FX = 'PAYMENTS_FX';
 export const PAYMENTS_SETTINGS = 'PAYMENTS_SETTINGS';
 
 @Injectable()
@@ -28,6 +29,7 @@ export class PaymentsService {
     @InjectRepository(ShopOrder) private readonly orders: Repository<ShopOrder>,
     @Inject(PAYMENT_PROVIDERS) private readonly providers: PaymentProvider[],
     @Inject(PAYMENTS_SETTINGS) private readonly settings: PaymentsSettings,
+    @Inject(PAYMENTS_FX) private readonly fx: FxService,
   ) {}
 
   private provider(id: string): PaymentProvider {
@@ -37,12 +39,13 @@ export class PaymentsService {
   }
 
   /** Methods the app may offer. Cash on delivery is always there. */
-  methods() {
+  async methods() {
+    const rate = await this.fx.chargeRate();
     return {
       methods: [
         { id: 'cod', label: 'Cash on delivery' },
         ...this.providers
-          .filter((p) => p.isConfigured() && this.settings.publicBaseUrl && this.settings.egpPerUsd)
+          .filter((p) => p.isConfigured() && this.settings.publicBaseUrl && rate)
           .map((p) => ({ id: p.id, label: p.label })),
       ],
     };
@@ -58,7 +61,8 @@ export class PaymentsService {
     if (order.status === 'cancelled') throw new BadRequestException('This order is cancelled.');
     if (order.paymentStatus === 'paid') throw new BadRequestException('This order is already paid.');
 
-    const amountUsd = toUsd(Number(order.total), order.currency, this.settings.egpPerUsd);
+    const rate = await this.fx.chargeRate();
+    const amountUsd = toUsd(Number(order.total), order.currency, rate);
     const session = await provider.createSession({
       orderId: order.id,
       orderNumber: order.orderNumber ?? order.id,
@@ -71,6 +75,7 @@ export class PaymentsService {
     order.paymentProvider = provider.id;
     order.paymentRef = session.ref;
     order.amountUsd = amountUsd;
+    order.fxRate = rate;
     order.paymentStatus = 'pending';
     await this.orders.save(order);
     return { url: session.url, provider: provider.id, amountUsd };

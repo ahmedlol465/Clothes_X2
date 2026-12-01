@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException, ServiceUnavailableException } f
 
 import { toUsd } from './amount';
 import { PaymentOutcome, PaymentProvider } from './payment-provider';
+import { FxService } from './fx.service';
 import { PaymentsService } from './payments.service';
 
 class Fake implements PaymentProvider {
@@ -22,12 +23,13 @@ const makeOrder = (over: Record<string, unknown> = {}) => ({
   paymentStatus: 'unpaid', paymentProvider: null, paymentRef: null, amountUsd: null, ...over,
 });
 
-function setup(order: any, provider = new Fake(), settings: any = { publicBaseUrl: 'https://api.example', egpPerUsd: 50 }) {
+function setup(order: any, provider = new Fake(), settings: any = { publicBaseUrl: 'https://api.example' }, rate: number | null = 50) {
+  const fx: any = { chargeRate: async () => rate };
   const repo: any = {
     findOne: jest.fn(async ({ where }: any) => (where.id === order.id && (!where.userId || where.userId === order.userId) ? order : null)),
     save: jest.fn(async (o: any) => o),
   };
-  return { svc: new PaymentsService(repo, [provider], settings), provider, order };
+  return { svc: new PaymentsService(repo, [provider], settings, fx), provider, order };
 }
 
 describe('toUsd', () => {
@@ -39,12 +41,16 @@ describe('toUsd', () => {
 });
 
 describe('PaymentsService', () => {
+  it('fails closed when no rate is available', async () => {
+    await expect(setup(makeOrder(), new Fake(), { publicBaseUrl: 'https://a' }, null).svc.start('u1', 'o1', 'fake')).rejects.toThrow(ServiceUnavailableException);
+  });
   it('starts a payment: USD amount stored, order pending', async () => {
     const { svc, order } = setup(makeOrder());
     const res = await svc.start('u1', 'o1', 'fake');
     expect(res).toEqual({ url: 'https://pay.example/x', provider: 'fake', amountUsd: 36.25 });
     expect(order.paymentStatus).toBe('pending');
     expect(order.paymentRef).toBe('REF1');
+    expect(order.fxRate).toBe(50);
   });
   it('does not let another user pay an order', async () => {
     await expect(setup(makeOrder()).svc.start('u2', 'o1', 'fake')).rejects.toThrow(NotFoundException);
@@ -93,8 +99,9 @@ describe('PaymentsService', () => {
     await t.svc.webhook('fake', '{}', {});
     expect(t.order.paymentStatus).toBe('paid');
   });
-  it('offers cod always, online methods only when configured', () => {
-    expect(setup(makeOrder()).svc.methods().methods.map((m) => m.id)).toEqual(['cod', 'fake']);
-    expect(setup(makeOrder(), new Fake(), { publicBaseUrl: null, egpPerUsd: 50 }).svc.methods().methods.map((m) => m.id)).toEqual(['cod']);
+  it('offers cod always, online methods only when configured and a rate exists', async () => {
+    expect((await setup(makeOrder()).svc.methods()).methods.map((m) => m.id)).toEqual(['cod', 'fake']);
+    expect((await setup(makeOrder(), new Fake(), { publicBaseUrl: null }).svc.methods()).methods.map((m) => m.id)).toEqual(['cod']);
+    expect((await setup(makeOrder(), new Fake(), { publicBaseUrl: 'https://a' }, null).svc.methods()).methods.map((m) => m.id)).toEqual(['cod']);
   });
 });

@@ -6,7 +6,11 @@ import { PAYMENT_PROVIDERS, PaymentProvider } from './payment-provider';
 import { PayPalProvider } from './paypal.provider';
 import { WhopProvider } from './whop.provider';
 import { PaymentsController } from './payments.controller';
-import { PAYMENTS_SETTINGS, PaymentsService, PaymentsSettings } from './payments.service';
+import * as path from 'path';
+
+import { STORAGE_DIR } from '../../common/storage/storage';
+import { FxService } from './fx.service';
+import { PAYMENTS_FX, PAYMENTS_SETTINGS, PaymentsService, PaymentsSettings } from './payments.service';
 
 /** Add a gateway: write an adapter implementing PaymentProvider and list it here. */
 const providerList = (): PaymentProvider[] => [new PayPalProvider(), new WhopProvider()];
@@ -19,13 +23,14 @@ const providerList = (): PaymentProvider[] => [new PayPalProvider(), new WhopPro
     { provide: PAYMENT_PROVIDERS, useFactory: providerList },
     {
       provide: PAYMENTS_SETTINGS,
-      useFactory: (): PaymentsSettings => {
-        const rate = Number(process.env.PAYMENT_EGP_PER_USD);
-        return {
-          publicBaseUrl: (process.env.PUBLIC_API_BASE_URL ?? '').replace(/\/+$/, '') || null,
-          egpPerUsd: Number.isFinite(rate) && rate > 0 ? rate : null,
-        };
-      },
+      useFactory: (): PaymentsSettings => ({
+        publicBaseUrl: (process.env.PUBLIC_API_BASE_URL ?? '').replace(/\/+$/, '') || null,
+      }),
+    },
+    {
+      provide: PAYMENTS_FX,
+      useFactory: () =>
+        new FxService(undefined, undefined, path.join(STORAGE_DIR, 'fx-rate.json')),
     },
   ],
 })
