@@ -93,6 +93,42 @@ function hueDistance(a, b) {
  * classic "one bold piece against neutrals". Penalises: two or more saturated
  * hues fighting for attention, and true clashes (complementary at full chroma).
  */
+/**
+ * Plain-word colour groups for the "do these fight each other" rule.
+ * Neutrals (black, white, grey, navy, beige, brown, denim blue) never clash.
+ */
+const CLASH_GROUP = [
+  [/(red|burgundy|maroon|crimson)/, 'red'],
+  [/(green|olive|emerald|lime|teal)/, 'green'],
+  [/^(blue|sky blue|light blue|royal blue|turquoise)$/, 'blue'],
+  [/(pink|magenta|rose|fuchsia)/, 'pink'],
+  [/(orange|rust|coral|peach)/, 'orange'],
+  [/(purple|violet|lavender|indigo|mauve)/, 'purple'],
+  [/(yellow|mustard|gold)/, 'yellow'],
+];
+const CLASH_PAIRS = [
+  ['red', 'green'], ['red', 'pink'], ['red', 'orange'], ['red', 'purple'],
+  ['orange', 'pink'], ['orange', 'purple'], ['yellow', 'purple'],
+  ['yellow', 'pink'], ['green', 'pink'], ['blue', 'green'], ['blue', 'orange'],
+];
+
+function loudGroups(items) {
+  const out = new Set();
+  for (const i of items || []) {
+    const c = normalize(i.color || '');
+    const hit = CLASH_GROUP.find(([re]) => (re as RegExp).test(c));
+    if (hit) out.add(hit[1]);
+  }
+  return out;
+}
+
+/** True when the outfit puts two colours that fight together, or 3+ loud ones. */
+function colorClash(items) {
+  const g = [...loudGroups(items)];
+  if (g.length >= 3) return true;
+  return CLASH_PAIRS.some(([a, b]) => g.includes(a) && g.includes(b));
+}
+
 function colorHarmony(items) {
   const colors = (items || []).map((i) => i.color).filter(Boolean);
   if (colors.length < 2) return 88;
@@ -190,6 +226,11 @@ const OCCASION_FORMALITY = {
   meeting: 3, presentation: 3, work: 3, office: 3, business: 3,
   interview: 4, client: 4, dinner: 4, 'date night': 4, date: 4,
   evening: 4, birthday: 4, party: 5, wedding: 6, gala: 6, elegant: 5,
+  // The app's own occasion chips send these two literally; without them a
+  // "Formal" or "Smart casual" request matched nothing and the engine
+  // ignored formality entirely (stress test: occasion=formal picked a
+  // casual tee, jeans and sneakers out of a wardrobe full of blazers).
+  formal: 4, 'smart casual': 2,
 };
 
 /**
@@ -272,8 +313,12 @@ const WEATHER_SLOPE = 1.1;
 
 function weatherScore(item: any, weather: any = {}) {
   const temp = Number(weather.tempC ?? 24);
+  // The measured garment type counts too: a piece called "Piece 1234" whose
+  // photo was read as "Blazer" or "Sweater" is still a blazer or a sweater
+  // (the audit found blazers recommended at 35C because only the name was read).
+  const measuredType = item.subcategory || item.legacy?.analysis?.subcategory || '';
   const hay = normalize(
-    `${item.name || ''} ${item.style || ''} ${item.material || ''} ${item.category || ''}`,
+    `${item.name || ''} ${measuredType} ${item.style || ''} ${item.material || ''} ${item.category || ''}`,
   );
   const fabric = FABRIC_WARMTH.find(([re]: [RegExp, number]) => re.test(hay));
   let warmth = fabric ? (fabric[1] as number) : 1;
@@ -411,7 +456,72 @@ function trendScore(items, occasion) {
   return Math.min(97, score);
 }
 
+/** Bottoms with an elastic waistband take no belt - joggers, sweats, track. */
+function takesABelt(item: any = {}) {
+  const hay = normalize(`${item.category || ''} ${item.name || ''}`);
+  return !/sweat|jogger|track|athletic|lounge|gym|elastic/.test(hay);
+}
+
+function isBelt(item: any = {}) {
+  return /belt/.test(normalize(`${item.category || ''} ${item.name || ''}`));
+}
+
+/** Clearly athletic shoes - fine under chinos, wrong under a suit. */
+function isAthleticShoe(item: any = {}) {
+  const hay = normalize(`${item.category || ''} ${item.name || ''} ${item.style || ''}`);
+  return /sneaker|runner|trainer|athletic|sport/.test(hay);
+}
+
+/** Clearly dressy shoes - right under trousers, odd under joggers. */
+function isDressShoe(item: any = {}) {
+  const hay = normalize(`${item.category || ''} ${item.name || ''} ${item.style || ''}`);
+  return /oxford|loafer|derby|brogue|dress|heel|monk|formal/.test(hay);
+}
+
+/** A bottom that reads dressed-up: suit, dress trousers, formal styles. */
+function isFormalBottom(item: any = {}) {
+  const hay = normalize(`${item.category || ''} ${item.name || ''} ${item.style || ''} ${item.occasion || ''}`);
+  return /suit|tuxedo|dress trouser|dress pant|formal/.test(hay);
+}
+
+/**
+ * Shoes stay on their own side of the formality line: no dress shoes under
+ * joggers, no sneakers under a suit. Everything in between is taste, not a
+ * rule, so it stays with the scoring.
+ */
+function shoesMatchBottom(shoes: any = {}, bottom: any = {}) {
+  if (!takesABelt(bottom) && isDressShoe(shoes)) return false;
+  if (isFormalBottom(bottom) && isAthleticShoe(shoes)) return false;
+  return true;
+}
+
+/** One-piece garments (dress, gown, jumpsuit, kurta) cover top and bottom. */
+function isOnePiece(item: any = {}) {
+  const sub = normalize(`${item.subcategory || ''} ${item.legacy?.analysis?.subcategory || ''}`);
+  // The user's own category wins: a "dress" they re-filed under Tops or
+  // Outerwear is worn as a top, not as a whole outfit.
+  const cat = normalize(item.category || '');
+  if (cat && !cat.includes('bottom')) return false;
+  return /\b(dress|gown|jumpsuit|kurta|romper)\b/.test(sub);
+}
+
+/** Every slot this garment fills: a dress fills top and bottom. */
+function slotsOf(item: any = {}) {
+  if (isOnePiece(item)) return ['top', 'bottom'];
+  const s = slotOf(item);
+  return s ? [s] : [];
+}
+
+/** Open footwear: sandals, flip flops, slides. */
+function isOpenShoe(item: any = {}) {
+  const hay = normalize(`${item.subcategory || ''} ${item.legacy?.analysis?.subcategory || ''} ${item.name || ''}`);
+  return /sandal|flip ?flop|slide|slipper/.test(hay);
+}
+
 export {
+  isOnePiece,
+  slotsOf,
+  isOpenShoe,
   HUE,
   COLOR_FAMILY,
   NEUTRAL_COLORS,
@@ -427,7 +537,14 @@ export {
   hueOf,
   hueDistance,
   colorHarmony,
+  colorClash,
   formalityOf,
+  takesABelt,
+  isBelt,
+  isAthleticShoe,
+  isDressShoe,
+  isFormalBottom,
+  shoesMatchBottom,
   occasionTarget,
   detectOccasions,
   occasionFit,

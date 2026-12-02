@@ -31,6 +31,7 @@ import * as encoder from './encoder';
 import { classify } from './classify';
 import { analyzeColor } from './color';
 import { garmentPixels } from './garment-pixels';
+import { predictColor, COLOR_HEAD_MIN_SHARE } from './color-head';
 import { MODEL, GARMENTS } from './prompts';
 import { checkPhoto, LIMITS } from './quality';
 
@@ -109,9 +110,11 @@ async function analyzeClothingImage(bytes: any, opts: any = {}) {
   }
 
   let verdict;
+  let headColor = null;
   try {
     const vec = await encoder.embedImage(image);
     verdict = await classify(vec);
+    headColor = predictColor(vec);
   } catch (e) {
     return {
       ...base,
@@ -158,6 +161,18 @@ async function analyzeClothingImage(bytes: any, opts: any = {}) {
       confidence: 0,
       method: 'failed',
       error: String(e.message || e).slice(0, 160),
+    };
+  }
+
+  // The embedding head names colour better than the pixel read when it is
+  // reasonably sure; otherwise the pixel colour stands.
+  if (headColor && headColor.share >= COLOR_HEAD_MIN_SHARE) {
+    color = {
+      ...color,
+      color: headColor.color,
+      method: `embedding-head (pixels: ${color.color ?? 'none'})`,
+      confidence: Number(headColor.share.toFixed(4)),
+      pixelColor: color.color,
     };
   }
 
@@ -232,7 +247,8 @@ function formalityFor(verdict) {
     Coat: 'Smart Casual', Jacket: 'Casual', Hoodie: 'Casual', Sweater: 'Casual', Cardigan: 'Casual',
     'T-Shirt': 'Casual', Polo: 'Smart Casual', Blouse: 'Smart Casual', 'Tank Top': 'Casual',
     Skirt: 'Casual', Dress: 'Elegant', Jeans: 'Casual', Chinos: 'Smart Casual', Pants: 'Smart Casual',
-    Shorts: 'Casual', Sneakers: 'Casual', Boots: 'Casual', Belt: 'Smart Casual', Scarf: 'Smart Casual',
+    Shorts: 'Casual', Sneakers: 'Casual', Boots: 'Casual', Sandals: 'Casual',
+    'Flip Flops': 'Casual', Flats: 'Casual', Belt: 'Smart Casual', Scarf: 'Smart Casual',
     Sunglasses: 'Casual', Handbag: 'Smart Casual',
   };
   const byStyle = {

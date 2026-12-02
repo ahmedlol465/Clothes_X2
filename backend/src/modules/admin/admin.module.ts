@@ -6,6 +6,7 @@ import {
   CalendarEvent,
   Outfit,
   OutfitFeedback,
+  ShopOrder,
   User,
   WardrobeItem,
 } from '../../database/entities';
@@ -21,6 +22,7 @@ import { AdminService } from './admin.service';
       CalendarEvent,
       OutfitFeedback,
       AIUsage,
+      ShopOrder,
     ]),
   ],
   controllers: [AdminController],

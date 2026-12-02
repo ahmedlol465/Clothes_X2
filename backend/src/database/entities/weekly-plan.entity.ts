@@ -2,11 +2,12 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
 /**
- * Weekly plan — globally regenerated 7-day outfit plan.
+ * Weekly plan — a user's regenerated 7-day outfit plan.
  *
  * Source JSON `weeklyPlan` has no userId and is regenerated on each
  * POST /planner/weekly. Stored as a dedicated table (not a JSON blob)
@@ -18,6 +19,11 @@ import {
 export class WeeklyPlan {
   @PrimaryGeneratedColumn('uuid')
   id: string;
+
+  /** Owner. Null only on rows made before plans were per-user. */
+  @Index()
+  @Column({ type: 'varchar', length: 36, nullable: true })
+  userId: string | null;
 
   @Column()
   weekday: string;

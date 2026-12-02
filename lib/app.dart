@@ -1,3 +1,5 @@
+import 'l10n/app_localizations.dart';
+import 'l10n/locale_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -132,12 +134,37 @@ Route<dynamic>? resolveAppRoute(RouteSettings settings) {
   }
 }
 
-class SmartWardrobeApp extends StatelessWidget {
+class SmartWardrobeApp extends StatefulWidget {
   const SmartWardrobeApp({super.key});
+
+  @override
+  State<SmartWardrobeApp> createState() => _SmartWardrobeAppState();
+}
+
+class _SmartWardrobeAppState extends State<SmartWardrobeApp> {
+  final _locale = LocaleController.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _locale.addListener(_rebuild);
+    _locale.load();
+  }
+
+  void _rebuild() => setState(() {});
+
+  @override
+  void dispose() {
+    _locale.removeListener(_rebuild);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      locale: _locale.locale,
+      supportedLocales: LocaleController.supported,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       title: 'SmartWardrobe',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(),

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
@@ -14,7 +16,6 @@ import '../../data/controllers/outfits_controller.dart';
 import '../../data/controllers/planner_controller.dart';
 import '../../data/controllers/wardrobe_controller.dart';
 import '../../data/backend_status.dart';
-import '../../data/assets.dart';
 import '../../data/models.dart';
 import '../shell/main_shell.dart';
 
@@ -47,6 +48,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late final OutfitsController _outfitsController;
+  /// Today's outfit rendered on a person (`GET /tryon/daily`, AI with a
+  /// the backend cannot compose one, in which case the card shows its
+  /// regular photo.
+  /// flat-lay collage fallback); null when nothing can be composed yet.
+  Future<Uint8List?>? _collage;
   late final WardrobeController _wardrobeController;
   late final PlannerController _plannerController;
   late final AccountController _accountController;
@@ -61,8 +67,117 @@ class _HomeScreenState extends State<HomeScreen> {
     _accountController = widget.accountController ?? AppState.instance.accountController;
     _backendStatus = widget.backendStatus ?? AppState.instance.backendStatus;
     _outfitsController.loadToday();
+    _collage = AppState.instance.shopController.api.dailyTryOnBytes();
     _wardrobeController.load();
     _plannerController.loadEvents();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applyOnboarding());
+  }
+
+  /// Pre-select today's occasion from the 3-tap onboarding answers; ask
+  /// the questions once when he has not answered yet.
+  Future<void> _applyOnboarding() async {
+    try {
+      final ob = await AppState.instance.shopController.api.onboarding();
+      if (!mounted) return;
+      final defaultOccasion = ob?['defaultOccasion'];
+      if (defaultOccasion is String && defaultOccasion.isNotEmpty) {
+        _outfitsController.todayOccasion = defaultOccasion;
+        _refreshToday();
+        return;
+      }
+      if (ob == null) await _showOnboardingSheet();
+    } catch (_) {
+      // Onboarding is a nicety, never a blocker for the home screen.
+    }
+  }
+
+  void _refreshToday() {
+    setState(() {
+      _outfitsController.loadToday();
+      _collage = AppState.instance.shopController.api.dailyTryOnBytes();
+    });
+  }
+
+  static const _occasionChoices = <String, String>{
+    'Casual': 'casual',
+    'Work': 'work',
+    'Smart casual': 'smart casual',
+    'Formal': 'formal',
+    'Date': 'date',
+  };
+
+  Future<void> _showOnboardingSheet() async {
+    if (!mounted) return;
+    String? usualDay;
+    String? formalDays;
+    await showModalBottomSheet<void>(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: const EdgeInsets.all(Insets.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Two quick questions', style: AppText.h4),
+              const SizedBox(height: Insets.md),
+              Text('What does a usual day look like?', style: AppText.cardTitle),
+              Wrap(spacing: Insets.sm, children: [
+                for (final e in const {
+                  'University': 'university',
+                  'Office': 'office',
+                  'Remote': 'remote',
+                  'Mixed': 'mixed',
+                }.entries)
+                  ChoiceChip(
+                    label: Text(e.key),
+                    selected: usualDay == e.value,
+                    onSelected: (_) => setSheet(() => usualDay = e.value),
+                  ),
+              ]),
+              const SizedBox(height: Insets.md),
+              Text('How often are your days formal?', style: AppText.cardTitle),
+              Wrap(spacing: Insets.sm, children: [
+                for (final e in const {
+                  'Rarely': 'rarely',
+                  'Sometimes': 'sometimes',
+                  'Often': 'often',
+                }.entries)
+                  ChoiceChip(
+                    label: Text(e.key),
+                    selected: formalDays == e.value,
+                    onSelected: (_) => setSheet(() => formalDays = e.value),
+                  ),
+              ]),
+              const SizedBox(height: Insets.lg),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: usualDay == null || formalDays == null
+                      ? null
+                      : () => Navigator.of(ctx).pop(),
+                  child: const Text('Done'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (usualDay == null || formalDays == null) return;
+    try {
+      final saved = await AppState.instance.shopController.api
+          .saveOnboarding(usualDay!, formalDays!);
+      final occ = saved['defaultOccasion'];
+      if (occ is String && occ.isNotEmpty) {
+        _outfitsController.todayOccasion = occ;
+      }
+    } catch (_) {
+      // Saved answers are a bonus; the Today row still works without them.
+    }
+    if (mounted) _refreshToday();
   }
 
   void _push(BuildContext context, String routeName, {Object? arguments}) {
@@ -118,11 +233,40 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: Insets.sm),
+              // Today row: what is today for him? Pre-selected from the
+              // onboarding answers; one tap re-dresses the day.
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Insets.gutter,
+                  ),
+                  children: [
+                    for (final e in _occasionChoices.entries)
+                      Padding(
+                        padding: const EdgeInsets.only(right: Insets.sm),
+                        child: ChoiceChip(
+                          label: Text(e.key),
+                          selected: _outfitsController.todayOccasion
+                                  .toLowerCase() ==
+                              e.value,
+                          onSelected: (_) {
+                            _outfitsController.todayOccasion = e.value;
+                            _refreshToday();
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(height: Insets.md),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Insets.gutter),
                 child: _SelectionCard(
                   outfit: today,
+                  collage: _collage,
                   onView: today == null
                       ? null
                       : () => _push(
@@ -370,9 +514,10 @@ String _advice(Map<String, dynamic>? weather) {
 
 /// Large hero card for the outfit the AI picked today.
 class _SelectionCard extends StatelessWidget {
-  const _SelectionCard({required this.outfit, required this.onView});
+  const _SelectionCard({required this.outfit, this.collage, required this.onView});
 
   final Outfit? outfit;
+  final Future<Uint8List?>? collage;
   final VoidCallback? onView;
 
   @override
@@ -405,7 +550,12 @@ class _SelectionCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 1.94,
-            child: SwPhoto(path: outfit.image),
+            child: FutureBuilder<Uint8List?>(
+              future: collage,
+              builder: (context, snap) => snap.hasData && snap.data != null
+                  ? Image.memory(snap.data!, fit: BoxFit.contain)
+                  : SwPhoto(path: outfit.image),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(Insets.lg),
@@ -417,6 +567,18 @@ class _SelectionCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(outfit.name, style: AppText.cardTitle),
+                      if (outfit.explanation != null) ...[
+                        const SizedBox(height: 3),
+                        // One-line "why this outfit" from the engine
+                        // (AI-phrased, rule-based facts).
+                        Text(
+                          outfit.explanation!,
+                          style: AppText.caption
+                              .copyWith(fontStyle: FontStyle.italic),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                       const SizedBox(height: 3),
                       Text(
                         outfit.summary ?? outfit.pieces.join(' + '),

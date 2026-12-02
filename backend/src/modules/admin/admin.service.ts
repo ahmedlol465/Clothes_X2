@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -9,6 +9,8 @@ import { Outfit } from '../../database/entities/outfit.entity';
 import { CalendarEvent } from '../../database/entities/planner.entity';
 import { OutfitFeedback } from '../../database/entities/outfit.entity';
 import { AIUsage } from '../../database/entities/ai.entity';
+import { ShopOrder } from '../../database/entities/shopping.entity';
+import { buyList, canMove, customerList, isSettled, ORDER_STATUSES } from './orders-summary';
 
 const groupBy = (rows: any[], key: string) => {
   const out: Record<string, number> = {};
@@ -36,7 +38,105 @@ export class AdminService {
     private readonly feedbackRepo: Repository<OutfitFeedback>,
     @InjectRepository(AIUsage)
     private readonly usageRepo: Repository<AIUsage>,
+    @InjectRepository(ShopOrder)
+    private readonly orderRepo: Repository<ShopOrder>,
   ) {}
+
+  private orderView(o: ShopOrder, userNames: Record<string, string> = {}) {
+    return {
+      id: o.id,
+      orderNumber: o.orderNumber,
+      status: o.status,
+      paymentMethod: o.paymentMethod,
+      paymentStatus: o.paymentStatus,
+      paymentProvider: o.paymentProvider,
+      amountUsd: o.amountUsd,
+      fxRate: o.fxRate,
+      paidAt: o.paidAt,
+      total: o.total,
+      currency: o.currency,
+      contact: o.contact,
+      customer: userNames[o.userId] ?? null,
+      stores: [...new Set((o.items ?? []).map((l: any) => l.store ?? 'unknown'))],
+      items: o.items,
+      createdAt: o.createdAt,
+    };
+  }
+
+  /** Orders, newest first. Filters: status, store (exact name). */
+  async orders(status?: string, store?: string, payment?: string) {
+    const all = await this.orderRepo.find({ order: { createdAt: 'DESC' }, take: 500 });
+    const users = await this.userRepo.find({ select: { id: true, name: true } });
+    const names: Record<string, string> = {};
+    for (const u of users) names[u.id] = (u as any).name ?? '';
+    const rows = all
+      .filter((o) => !status || o.status === status)
+      .filter((o) => !payment || o.paymentStatus === payment)
+      .filter((o) => !store || (o.items ?? []).some((l: any) => l.store === store))
+      .map((o) => this.orderView(o, names));
+    return { count: rows.length, orders: rows };
+  }
+
+  async order(id: string) {
+    const o = await this.orderRepo.findOne({ where: { id } });
+    if (!o) throw new NotFoundException('Order not found');
+    return this.orderView(o);
+  }
+
+  async setOrderStatus(id: string, status: string) {
+    if (!(ORDER_STATUSES as readonly string[]).includes(status)) {
+      throw new BadRequestException('Unknown status');
+    }
+    const o = await this.orderRepo.findOne({ where: { id } });
+    if (!o) throw new NotFoundException('Order not found');
+    if (!canMove(o.status, status)) {
+      throw new BadRequestException(`Cannot move an order from ${o.status} to ${status}`);
+    }
+    o.status = status;
+    // Cash on delivery is paid when the parcel is delivered.
+    if (status === 'delivered' && o.paymentMethod === 'cod') o.paymentStatus = 'paid';
+    // Cancelling an order the customer already paid online means money to give back.
+    if (status === 'cancelled' && o.paymentMethod !== 'cod' && o.paymentStatus === 'paid') {
+      o.paymentStatus = 'refund_due';
+    }
+    await this.orderRepo.save(o);
+    return this.orderView(o);
+  }
+
+  /** Open orders grouped by source store: what to buy, store cost, customer total, margin. */
+  async buyList() {
+    const open = await this.orderRepo.find({ order: { createdAt: 'ASC' }, take: 500 });
+    const active = open.filter(
+      (o) => (o.status === 'new' || o.status === 'confirmed') && isSettled(o),
+    );
+    return { orders: active.length, stores: buyList(active) };
+  }
+
+  /** Small CRM: customers who ordered, with contact details, spend and last order. */
+  async customers() {
+    const all = await this.orderRepo.find({ order: { createdAt: 'DESC' }, take: 5000 });
+    const users = await this.userRepo.find({ select: { id: true, name: true } });
+    const names: Record<string, string> = {};
+    for (const u of users) names[u.id] = (u as any).name ?? '';
+    const rows = customerList(all as any, names);
+    return { count: rows.length, customers: rows };
+  }
+
+  async orderStats() {
+    const all = await this.orderRepo.find({ take: 5000 });
+    const byStatus: Record<string, number> = {};
+    let revenue = 0;
+    for (const o of all) {
+      byStatus[o.status] = (byStatus[o.status] || 0) + 1;
+      if (o.status !== 'cancelled' && isSettled(o)) revenue += Number(o.total) || 0;
+    }
+    return {
+      orders: all.length,
+      byStatus,
+      revenue: Math.round(revenue * 100) / 100,
+      perStore: buyList(all).map(({ lines, ...rest }) => rest),
+    };
+  }
 
   async dashboard() {
     const [users] = await this.userRepo.findAndCount();

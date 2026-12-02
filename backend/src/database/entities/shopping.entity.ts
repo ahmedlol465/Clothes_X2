@@ -255,3 +255,96 @@ export class Purchase {
   @UpdateDateColumn()
   updatedAt: Date;
 }
+
+@Entity('shop_orders')
+export class ShopOrder {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Index()
+  @Column()
+  userId: string;
+
+  /** Line snapshots: [{shoppingItemId, name, qty, price, currency, imageUrl, store}] */
+  @Column({ type: 'json' })
+  items: Array<Record<string, unknown>>;
+
+  @Column({
+    type: 'decimal',
+    precision: 10,
+    scale: 2,
+    transformer: {
+      to: (value: number | null) => (value === null ? null : value),
+      from: (value: string | null) => (value === null ? null : Number(value)),
+    },
+  })
+  total: number;
+
+  @Column({ length: 3, default: 'USD' })
+  currency: string;
+
+  /** new -> confirmed -> shipped -> delivered, or cancelled. Old rows say "simulated". */
+  @Column({ length: 20, default: 'new' })
+  status: string;
+
+  /** Human-readable number shown to the customer, e.g. CX-20261130-4821. */
+  @Index()
+  @Column({ type: 'varchar', length: 24, nullable: true })
+  orderNumber: string | null;
+
+  /** cod = cash on delivery; card = test-mode gateway (added separately). */
+  @Column({ length: 12, default: 'cod' })
+  paymentMethod: string;
+
+  /** unpaid | pending | paid | failed | mismatch | refunded */
+  @Column({ length: 12, default: 'unpaid' })
+  paymentStatus: string;
+
+  /** Online gateway used for this order (paypal, whop), null for cash on delivery. */
+  @Column({ type: 'varchar', length: 12, nullable: true })
+  paymentProvider: string | null;
+
+  /** The gateway's id for the payment attempt; webhooks must match it. */
+  @Index()
+  @Column({ type: 'varchar', length: 96, nullable: true })
+  paymentRef: string | null;
+
+  /** What the gateway was asked to charge, in USD. Webhook amounts are checked against it. */
+  @Column({
+    type: 'decimal',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    transformer: {
+      to: (value: number | null) => (value === null ? null : value),
+      from: (value: string | null) => (value === null ? null : Number(value)),
+    },
+  })
+  amountUsd: number | null;
+
+  /** EGP per USD actually used for amountUsd (market rate + 1 EGP). */
+  @Column({
+    type: 'decimal',
+    precision: 12,
+    scale: 4,
+    nullable: true,
+    transformer: {
+      to: (value: number | null) => value,
+      from: (value: string | null) => (value === null ? null : Number(value)),
+    },
+  })
+  fxRate: number | null;
+
+  @Column({ type: 'datetime', nullable: true })
+  paidAt: Date | null;
+
+  /** Delivery details entered at checkout: {name, phone, address}. */
+  @Column({ type: 'json', nullable: true })
+  contact: Record<string, unknown> | null;
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
+}

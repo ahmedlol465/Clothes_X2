@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
@@ -8,7 +9,9 @@ import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../app.dart' show Routes;
 import '../../data/app_state.dart';
+import '../../l10n/app_localizations.dart';
 import '../../data/assets.dart';
+import '../../data/controllers/cart_controller.dart';
 import '../../data/controllers/shop_controller.dart';
 import '../../data/models.dart';
 
@@ -77,6 +80,20 @@ class _SmartShoppingScreenState extends State<SmartShoppingScreen> {
     );
   }
 
+  /// Cart sheet: quantities, total and the simulated checkout.
+  void _openCart() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) =>
+          _CartSheet(cart: AppState.instance.cartController),
+    );
+  }
+
   /// Product details sheet with sale info, sizes and the Before You Buy
   /// wardrobe-compatibility check.
   void _openProduct(ShoppingPick pick) {
@@ -127,8 +144,20 @@ class _SmartShoppingScreenState extends State<SmartShoppingScreen> {
                     ),
                   ),
                   SwIconButton(
-                    icon: SwIconButtonKind.bag,
+                    icon: SwIconButtonKind.heart,
                     onTap: _openWishlist,
+                  ),
+                  const SizedBox(width: Insets.sm),
+                  ListenableBuilder(
+                    listenable: AppState.instance.cartController,
+                    builder: (context, _) {
+                      final count = AppState.instance.cartController.count;
+                      return SwIconButton(
+                        icon: SwIconButtonKind.bag,
+                        badge: count > 0 ? '$count' : null,
+                        onTap: _openCart,
+                      );
+                    },
                   ),
                 ],
               ),
@@ -580,6 +609,28 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                 _checking ? 'Checking your wardrobe…' : 'Check with my wardrobe',
               ),
             ),
+            const SizedBox(height: Insets.sm),
+            OutlinedButton(
+              onPressed: pick.inStock
+                  ? () {
+                      AppState.instance.cartController.add(pick);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${pick.name} added to your cart'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  : null,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+                textStyle: AppText.button,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: Radii.pillRadius,
+                ),
+              ),
+              child: const Text('Add to cart'),
+            ),
             const SizedBox(height: Insets.md),
           ],
         ),
@@ -855,6 +906,405 @@ class _CatalogSectionState extends State<_CatalogSection> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Cart sheet: the picks the user added, with quantity steppers, a total
+/// and the entry into the checkout.
+class _CartSheet extends StatefulWidget {
+  const _CartSheet({required this.cart});
+
+  final CartController cart;
+
+  @override
+  State<_CartSheet> createState() => _CartSheetState();
+}
+
+class _CartSheetState extends State<_CartSheet> {
+  bool _checkingOut = false;
+  Map<String, dynamic>? _order;
+  String? _error;
+
+  String? _payNote;
+
+  Future<void> _checkout() async {
+    final profile = AppState.instance.profile;
+    final methods = await widget.cart.paymentMethods();
+    if (!mounted) return;
+    final details = await showModalBottomSheet<Map<String, String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => _CheckoutSheet(initialName: profile?.name, methods: methods),
+    );
+    if (details == null || !mounted) return;
+    setState(() {
+      _checkingOut = true;
+      _error = null;
+    });
+    final order = await widget.cart.checkout(
+      name: details['name'],
+      phone: details['phone'],
+      address: details['address'],
+      city: details['city'],
+    );
+    if (!mounted) return;
+    final method = details['method'] ?? 'cod';
+    String? note;
+    if (order != null && method != 'cod') {
+      final l10n = AppLocalizations.of(context);
+      final url = await widget.cart.payUrl('${order['id']}', method);
+      if (!mounted) return;
+      if (url != null &&
+          await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+        note = l10n.payOpened;
+      } else {
+        note = l10n.payRedirectFailed;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _checkingOut = false;
+      _order = order;
+      _payNote = note;
+      _error = order == null
+          ? (widget.cart.lastError ?? AppLocalizations.of(context).checkoutFailed)
+          : null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = _order;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: Insets.gutter,
+          right: Insets.gutter,
+          top: Insets.gutter,
+          bottom: MediaQuery.of(context).viewInsets.bottom + Insets.gutter,
+        ),
+        child: order != null
+            ? _OrderPlacedView(order: order, payNote: _payNote)
+            : ListenableBuilder(
+                listenable: widget.cart,
+                builder: (context, _) {
+                  final entries = widget.cart.entries;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(AppLocalizations.of(context).yourCart, style: AppText.h3),
+                      const SizedBox(height: Insets.md),
+                      if (entries.isEmpty)
+                        Padding(
+                          padding:
+                              const EdgeInsets.symmetric(vertical: Insets.xl),
+                          child: Text(
+                            AppLocalizations.of(context).cartEmpty,
+                            style: AppText.caption,
+                          ),
+                        )
+                      else ...[
+                        for (final entry in List.of(entries))
+                          Padding(
+                            padding:
+                                const EdgeInsets.only(bottom: Insets.sm),
+                            child: Row(
+                              children: [
+                                SwProductImage(
+                                  image: entry.pick.image,
+                                  height: 48,
+                                  width: 48,
+                                  radius: Radii.sm,
+                                ),
+                                const SizedBox(width: Insets.md),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(entry.pick.name,
+                                          style: AppText.bodyStrong,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis),
+                                      Text(entry.pick.price,
+                                          style: AppText.caption),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => widget.cart
+                                      .setQty(entry, entry.qty - 1),
+                                  icon: const Icon(Icons.remove_circle_outline,
+                                      size: 20),
+                                ),
+                                Text('${entry.qty}', style: AppText.bodyStrong),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => widget.cart
+                                      .setQty(entry, entry.qty + 1),
+                                  icon: const Icon(Icons.add_circle_outline,
+                                      size: 20),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const Divider(),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(AppLocalizations.of(context).total, style: AppText.bodyStrong),
+                            ),
+                            Text(
+                              widget.cart.totalText,
+                              style: AppText.bodyStrong
+                                  .copyWith(color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: Insets.sm),
+                        Text(
+                          AppLocalizations.of(context).payCod,
+                          style: AppText.caption,
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: Insets.sm),
+                          Text(
+                            _error!,
+                            style: AppText.caption
+                                .copyWith(color: AppColors.danger),
+                          ),
+                        ],
+                        const SizedBox(height: Insets.md),
+                        FilledButton(
+                          onPressed:
+                              _checkingOut || widget.cart.placing ? null : _checkout,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(46),
+                            textStyle: AppText.button,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: Radii.pillRadius,
+                            ),
+                          ),
+                          child: Text(
+                            _checkingOut || widget.cart.placing
+                                ? AppLocalizations.of(context).placingOrder
+                                : AppLocalizations.of(context).checkout,
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+/// Checkout details: who and where. Payment is cash on delivery.
+class _CheckoutSheet extends StatefulWidget {
+  const _CheckoutSheet({this.initialName, this.methods = const ['cod']});
+
+  final String? initialName;
+  final List<String> methods;
+
+  @override
+  State<_CheckoutSheet> createState() => _CheckoutSheetState();
+}
+
+class _CheckoutSheetState extends State<_CheckoutSheet> {
+  late final TextEditingController _name =
+      TextEditingController(text: widget.initialName ?? '');
+  final TextEditingController _phone = TextEditingController();
+  final TextEditingController _address = TextEditingController();
+  final TextEditingController _city = TextEditingController();
+  String? _formError;
+  String _method = 'cod';
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _address.dispose();
+    _city.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: Insets.gutter,
+          right: Insets.gutter,
+          top: Insets.gutter,
+          bottom: MediaQuery.of(context).viewInsets.bottom + Insets.gutter,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(AppLocalizations.of(context).checkout, style: AppText.h3),
+            const SizedBox(height: Insets.sm),
+            Text(
+              AppLocalizations.of(context).codNote,
+              style: AppText.caption,
+            ),
+            const SizedBox(height: Insets.md),
+            TextField(
+              controller: _name,
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).fieldName),
+              textCapitalization: TextCapitalization.words,
+            ),
+            const SizedBox(height: Insets.sm),
+            TextField(
+              controller: _phone,
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).fieldPhone),
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: Insets.sm),
+            TextField(
+              controller: _address,
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).fieldAddress),
+              textCapitalization: TextCapitalization.sentences,
+            ),
+            const SizedBox(height: Insets.sm),
+            TextField(
+              controller: _city,
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).fieldCity),
+              textCapitalization: TextCapitalization.words,
+            ),
+            if (widget.methods.length > 1) ...[
+              const SizedBox(height: Insets.md),
+              Text(AppLocalizations.of(context).payMethod, style: AppText.bodyStrong),
+              const SizedBox(height: Insets.xs),
+              Wrap(
+                spacing: Insets.sm,
+                children: [
+                  for (final m in widget.methods)
+                    ChoiceChip(
+                      label: Text(m == 'cod'
+                          ? AppLocalizations.of(context).payCodOption
+                          : m == 'paypal'
+                              ? 'PayPal'
+                              : m == 'whop'
+                                  ? AppLocalizations.of(context).payCardWhop
+                                  : m),
+                      selected: _method == m,
+                      onSelected: (_) => setState(() => _method = m),
+                    ),
+                ],
+              ),
+            ],
+            if (widget.methods.length > 1) ...[
+              const SizedBox(height: Insets.xs),
+              Text(AppLocalizations.of(context).payRateNote, style: AppText.caption),
+              InkWell(
+                onTap: () => launchUrl(Uri.parse('https://www.exchangerate-api.com'),
+                    mode: LaunchMode.externalApplication),
+                child: Text(
+                  'Rates By Exchange Rate API',
+                  style: AppText.caption.copyWith(decoration: TextDecoration.underline),
+                ),
+              ),
+            ],
+            if (_formError != null) ...[
+              const SizedBox(height: Insets.sm),
+              Text(_formError!,
+                  style: AppText.caption.copyWith(color: AppColors.danger)),
+            ],
+            const SizedBox(height: Insets.lg),
+            FilledButton(
+              onPressed: () {
+                final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
+                if (_name.text.trim().isEmpty ||
+                    digits.length < 8 ||
+                    _address.text.trim().isEmpty) {
+                  setState(() => _formError =
+                      AppLocalizations.of(context).checkoutFormError);
+                  return;
+                }
+                Navigator.of(context).pop({
+                  'name': _name.text,
+                  'phone': _phone.text,
+                  'address': _address.text,
+                  'city': _city.text,
+                  'method': _method,
+                });
+              },
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+                textStyle: AppText.button,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: Radii.pillRadius,
+                ),
+              ),
+              child: Text(AppLocalizations.of(context).placeOrder),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Confirmation after an order is placed.
+class _OrderPlacedView extends StatelessWidget {
+  const _OrderPlacedView({required this.order, this.payNote});
+
+  final Map<String, dynamic> order;
+  final String? payNote;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = '${order['orderNumber'] ?? order['id'] ?? ''}';
+    final total = order['total'];
+    final currency = '${order['currency'] ?? ''}'.trim();
+    final items = (order['items'] as List?) ?? const [];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: Insets.lg),
+        const SwIconBadge(icon: SwIcon.check, size: 56, iconSize: 26),
+        const SizedBox(height: Insets.md),
+        Text(AppLocalizations.of(context).orderPlaced, style: AppText.h3),
+        const SizedBox(height: Insets.sm),
+        Text(
+          AppLocalizations.of(context).itemsCount(items.length) +
+          '${total != null ? ' • $total${currency.isEmpty ? '' : ' $currency'}' : ''}',
+          style: AppText.bodyStrong,
+        ),
+        if (id.isNotEmpty) ...[
+          const SizedBox(height: Insets.xs),
+          Text(
+            AppLocalizations.of(context).orderCodLine(id),
+            style: AppText.caption,
+          ),
+        ],
+        if (payNote != null) ...[
+          const SizedBox(height: Insets.sm),
+          Text(payNote!, style: AppText.caption, textAlign: TextAlign.center),
+        ],
+        const SizedBox(height: Insets.lg),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(46),
+            textStyle: AppText.button,
+            shape: const RoundedRectangleBorder(
+              borderRadius: Radii.pillRadius,
+            ),
+          ),
+          child: Text(AppLocalizations.of(context).done),
+        ),
+      ],
     );
   }
 }

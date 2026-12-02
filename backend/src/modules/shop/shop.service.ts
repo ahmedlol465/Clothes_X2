@@ -1,11 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { aiEngine } from '../../common/legacy/legacy-modules';
 import { toLegacyItem } from '../planner/planner.service';
 import { Wardrobe, WardrobeItem } from '../../database/entities/wardrobe.entity';
-import { ShoppingItem, WishlistItem } from '../../database/entities/shopping.entity';
+import { ShoppingItem, ShopOrder, WishlistItem } from '../../database/entities/shopping.entity';
+import { CheckoutDto } from './dto/shop.dto';
+import { customerPrice, pageParams, uniqueOrderNumber, round2, SHOP_MARKUP_PERCENT, withMarkup } from './pricing';
 
 @Injectable()
 export class ShopService {
@@ -18,6 +20,8 @@ export class ShopService {
     private readonly productRepo: Repository<ShoppingItem>,
     @InjectRepository(WishlistItem)
     private readonly wishlistRepo: Repository<WishlistItem>,
+    @InjectRepository(ShopOrder)
+    private readonly orderRepo: Repository<ShopOrder>,
   ) {}
 
   private async userWardrobeLegacyItems(userId: string) {
@@ -38,7 +42,7 @@ export class ShopService {
       take: 12,
     });
     const picks = products.map((product, index) => ({
-      ...product,
+      ...withMarkup(product),
       reason: gap.gaps[index]?.reason || product.reason,
     }));
     return { picks, gaps: gap.gaps };
@@ -60,17 +64,18 @@ export class ShopService {
     }
     if (color) qb.andWhere('p.color = :color', { color });
     if (Number.isFinite(maxPrice) && maxPrice > 0) {
-      qb.andWhere('p.price <= :maxPrice', { maxPrice });
+      qb.andWhere('p.price <= :maxPrice', { maxPrice: maxPrice / (1 + SHOP_MARKUP_PERCENT / 100) });
     }
     if (q) qb.andWhere('p.name LIKE :q', { q: `%${q}%` });
     if (query?.inStock !== 'all') qb.andWhere('p.inStock = true');
-    const rows = await qb.take(100).getMany();
-    return { products: rows, count: rows.length };
+    const { limit, offset } = pageParams(query);
+    const [rows, total] = await qb.skip(offset).take(limit).getManyAndCount();
+    return { products: rows.map((r) => withMarkup(r)), count: rows.length, total, offset, limit };
   }
 
   async product(id: string) {
     const row = await this.productRepo.findOne({ where: { id } });
-    return { product: row };
+    return { product: row ? withMarkup(row) : row };
   }
 
   /**
@@ -165,7 +170,7 @@ export class ShopService {
     let total = 0;
     const take = (slot: string): boolean => {
       const candidates = (bySlot[slot] ?? []).filter(
-        (p) => !picked.includes(p) && total + p.price <= budget,
+        (p) => !picked.includes(p) && total + customerPrice(p.price) <= budget,
       );
       if (!candidates.length) return false;
       // Coherence rule: among the strongest affordable candidates, pick the
@@ -187,7 +192,7 @@ export class ShopService {
         }
       }
       picked.push(best);
-      total += best.price;
+      total += customerPrice(best.price);
       return true;
     };
 
@@ -209,14 +214,14 @@ export class ShopService {
 
     return {
       budget,
-      total,
+      total: round2(total),
       currency,
       withinBudget: coreOk,
       match: compat?.match ?? null,
       occasion,
       style,
       gender,
-      items: picked.map((p) => ({ ...p, slot: slotOf(p.category) })),
+      items: picked.map((p) => ({ ...withMarkup(p), slot: slotOf(p.category) })),
     };
   }
 
@@ -270,6 +275,7 @@ export class ShopService {
       where: { userId },
       order: { createdAt: 'DESC' },
       relations: { shoppingItem: true },
+      take: 200,
     });
     return { wishlist };
   }

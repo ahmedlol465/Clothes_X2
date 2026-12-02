@@ -1,7 +1,13 @@
-# Runs the garment-cutout service the backend uses for clothing colour.
+# Optional helper services for local development.
+#
+# Garment-cutout service the backend uses for clothing colour:
 #   docker compose up ai-service
 # Then start the backend with AI_SERVICE_URL=http://localhost:8000 (the default).
 # Needs about 1 GB RAM; the first photo is slow while the models load.
+#
+# Local MariaDB, no manual database install:
+#   docker compose up -d db
+# Then use the defaults in backend/.env (DB_HOST=127.0.0.1, DB_USERNAME=root, empty password).
 services:
   ai-service:
     build: ./ai-service
@@ -10,5 +16,21 @@ services:
     volumes:
       - model-cache:/models
     restart: unless-stopped
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: smartwardrobe
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 volumes:
   model-cache:
+  dbdata:

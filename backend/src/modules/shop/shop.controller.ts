@@ -24,9 +24,11 @@ import sharp from 'sharp';
 import { removePlainBackground } from './cutout.util';
 import {
   BeforeYouBuyDto,
+  CheckoutDto,
   OutfitBuilderDto,
   WishlistEntryDto,
 } from './dto/shop.dto';
+import { OrdersService } from './orders.service';
 import { ShopService } from './shop.service';
 
 /** Image hosts of the verified scraped stores (Shopify CDN). */
@@ -38,7 +40,10 @@ const CUTOUT_HOSTS = new Set([
 @ApiBearerAuth()
 @Controller('shop')
 export class ShopController {
-  constructor(private readonly shop: ShopService) {}
+  constructor(
+    private readonly shop: ShopService,
+    private readonly orderSvc: OrdersService,
+  ) {}
 
   /**
    * Product photo with its plain studio background removed, so pieces can be
@@ -110,6 +115,24 @@ export class ShopController {
     @Body() body: BeforeYouBuyDto,
   ) {
     return this.shop.beforeYouBuy(userId, body);
+  }
+
+  /** Place an order (cash on delivery): prices verified server-side. */
+  @Post('checkout')
+  checkout(@CurrentUser('id') userId: string, @Body() body: CheckoutDto) {
+    return this.orderSvc.checkout(userId, body);
+  }
+
+  /** Cancel own order while it is still new. */
+  @Post('orders/:id/cancel')
+  cancel(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    return this.orderSvc.cancelOrder(userId, id);
+  }
+
+  /** The user's orders, newest first. */
+  @Get('orders')
+  orders(@CurrentUser('id') userId: string) {
+    return this.orderSvc.orders(userId);
   }
 
   @Get('wishlist')

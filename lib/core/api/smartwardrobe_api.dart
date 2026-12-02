@@ -1,6 +1,7 @@
 import 'api_client.dart';
 import 'api_config.dart';
 import 'dart:convert';
+import 'dart:typed_data';
 
 /// Typed wrapper over every backend module (§8 API Overview).
 /// Auth token is held by the underlying [ApiClient].
@@ -104,6 +105,25 @@ class SmartWardrobeApi {
   Future<Map<String, dynamic>> styleProfile() async {
     final res = await _client.get('/users/me/style-profile');
     return Map<String, dynamic>.from((res as Map)['styleProfile'] as Map);
+  }
+
+  /// The 3-tap onboarding answers (usual day, formal days) or null when
+  /// he has not answered yet.
+  Future<Map<String, dynamic>?> onboarding() async {
+    final profile = await styleProfile();
+    final ob = profile['onboarding'];
+    return ob is Map ? Map<String, dynamic>.from(ob) : null;
+  }
+
+  Future<Map<String, dynamic>> saveOnboarding(
+    String usualDay,
+    String formalDays,
+  ) async {
+    final res = await _client.post('/users/me/onboarding', {
+      'usualDay': usualDay,
+      'formalDays': formalDays,
+    });
+    return Map<String, dynamic>.from((res as Map)['onboarding'] as Map);
   }
 
   /// Persists the style blueprint and returns the saved values echoed by the
@@ -351,13 +371,18 @@ class SmartWardrobeApi {
   // ---------------------------------------------------------- 8.5 Outfits
   Future<List<dynamic>> recommendedOutfits({
     String occasion = 'casual',
-    double tempC = 24,
+    double? tempC,
+    double? lat,
+    double? lon,
     int count = 3,
   }) async {
     final res = await _client.get('/outfits/recommended', {
       'occasion': occasion,
-      'tempC': '$tempC',
       'count': '$count',
+      // No tempC by default: the server dresses for live weather (GPS when
+      // we have it) instead of a hardcoded 24. Pass tempC to pin one.
+      if (tempC != null) 'tempC': '$tempC',
+      if (lat != null && lon != null) ...{'lat': '$lat', 'lon': '$lon'},
     });
     return List<dynamic>.from((res as Map)['outfits'] as List);
   }
@@ -425,8 +450,60 @@ class SmartWardrobeApi {
       packingList(destination: destination, days: days);
 
   // --------------------------------------------------------- 8.7 Shopping
+  /// Today's recommended outfit as one merged flat-lay image
+  /// (`GET /collage/daily`); null when nothing can be composed yet.
+  Future<Uint8List?> dailyCollageBytes() => _client.getBytes('/collage/daily');
+
+  /// Today's outfit rendered on a person by Cloudflare Workers AI
+  /// (`GET /tryon/daily`); the server itself falls back to the flat-lay
+  /// collage when the AI path is unavailable, and caches per outfit.
+  Future<Uint8List?> dailyTryOnBytes() => _client.getBytes('/tryon/daily');
+
   Future<Map<String, dynamic>> shopRecommended() async =>
       Map<String, dynamic>.from(await _client.get('/shop/recommended'));
+
+  /// Simulated checkout (`POST /shop/checkout`): the server re-prices the
+  /// cart and stores the order as `simulated`; no real payment happens.
+  Future<Map<String, dynamic>> shopCheckout(Map<String, dynamic> body) async =>
+      Map<String, dynamic>.from(await _client.post('/shop/checkout', body));
+
+  /// Payment methods the server offers (`cod` always, online ones once configured).
+  Future<List<String>> paymentMethods() async {
+    final res = await _client.get('/payments/methods');
+    final list = (res is Map ? res['methods'] : null) as List? ?? const [];
+    return [for (final m in list) if (m is Map) '${m['id']}'];
+  }
+
+  /// Hosted checkout URL for an order (`POST /payments/orders/:id/checkout`).
+  Future<String> paymentCheckoutUrl(String orderId, String provider) async {
+    final res = Map<String, dynamic>.from(await _client.post(
+        '/payments/orders/$orderId/checkout', {'provider': provider}));
+    return '${res['url']}';
+  }
+
+  /// The user's simulated orders, newest first (`GET /shop/orders`).
+  Future<Map<String, dynamic>> shopOrders() async =>
+      Map<String, dynamic>.from(await _client.get('/shop/orders'));
+
+  // ------------------------------------------------------ Admin orders
+  Future<Map<String, dynamic>> adminOrders({String? status, String? store}) async =>
+      Map<String, dynamic>.from(await _client.get('/admin/orders', {
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (store != null && store.isNotEmpty) 'store': store,
+      }));
+
+  Future<Map<String, dynamic>> adminOrderStats() async =>
+      Map<String, dynamic>.from(await _client.get('/admin/orders/stats'));
+
+  Future<Map<String, dynamic>> adminCustomers() async =>
+      Map<String, dynamic>.from(await _client.get('/admin/customers'));
+
+  Future<Map<String, dynamic>> adminBuyList() async =>
+      Map<String, dynamic>.from(await _client.get('/admin/orders/buy-list'));
+
+  Future<Map<String, dynamic>> adminSetOrderStatus(String id, String status) async =>
+      Map<String, dynamic>.from(
+          await _client.patch('/admin/orders/$id/status', {'status': status}));
 
   /// Budget outfit builder (`POST /shop/outfit-builder`): the server picks
   /// the best-value in-stock set that fits [budget].

@@ -12,69 +12,16 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { STORAGE_DIR } from './common/storage/storage';
+import { createRateLimiter } from './common/middleware/rate-limit';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
-// ----------------------------------------------------------------- rate limit
-// In-memory, per-IP + per-endpoint rate limiter for the NestJS runtime. No new
-// dependency: the map is small, short-lived, and sufficient for a single
-// process. Stricter limits on auth and AI endpoints where abuse is costly.
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const rateLimitWindowMs = 60 * 1000;
-const rateLimitRules: Record<string, number> = {
-  '/auth/login': 5,
-  '/auth/register': 3,
-  '/auth/refresh': 10,
-  '/ai/': 20,
-};
-function rateLimitKey(ip: string, path: string): string {
-  let bucket = 'other';
-  for (const [prefix] of Object.entries(rateLimitRules)) {
-    if (path === prefix || path.startsWith(prefix)) { bucket = prefix; break; }
-  }
-  return `${ip}:${bucket}`;
-}
-function rateLimit(req: any, res: any, next: () => void) {
-  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
-  const key = rateLimitKey(ip, req.path);
-  const now = Date.now();
-  const entry = rateLimitMap.get(key) || { count: 0, resetAt: now + rateLimitWindowMs };
-  if (now > entry.resetAt) {
-    entry.count = 0;
-    entry.resetAt = now + rateLimitWindowMs;
-  }
-  entry.count++;
-  rateLimitMap.set(key, entry);
-
-  let limit = 100;
-  for (const [prefix, l] of Object.entries(rateLimitRules)) {
-    if (req.path === prefix || req.path.startsWith(prefix)) { limit = l; break; }
-  }
-
-  if (entry.count > limit) {
-    const retryAfter = Math.ceil((entry.resetAt - now) / 1000);
-    res.set('Retry-After', String(retryAfter));
-    return res.status(429).json({
-      error: 'Too many requests. Please slow down.',
-      retryAfter,
-    });
-  }
-  res.set('X-RateLimit-Limit', String(limit));
-  res.set('X-RateLimit-Remaining', String(Math.max(0, limit - entry.count)));
-  next();
-}
-
-// Periodic cleanup of expired rate-limit entries (every 5 minutes).
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of rateLimitMap.entries()) {
-    if (now > entry.resetAt) rateLimitMap.delete(key);
-  }
-}, 5 * 60 * 1000);
+const limiter = createRateLimiter();
+setInterval(limiter.sweep, 5 * 60 * 1000).unref();
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
-  const app = await NestFactory.create(AppModule, { bufferLogs: false });
+  const app = await NestFactory.create(AppModule, { bufferLogs: false, rawBody: true });
 
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
@@ -82,10 +29,19 @@ async function bootstrap() {
   const port = config.get<number>('app.port') ?? 3000;
   const prefix = config.get<string>('app.globalPrefix') ?? 'api';
 
+  // Behind a tunnel or reverse proxy every request would otherwise share the
+  // proxy's IP (one login bucket for everybody). Set TRUST_PROXY=1 behind one proxy.
+  const trustProxy = process.env.TRUST_PROXY;
+  if (trustProxy) {
+    (app.getHttpAdapter().getInstance() as any).set(
+      'trust proxy',
+      /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,
+    );
+  }
   app.setGlobalPrefix(prefix);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(compression());
-  app.use(rateLimit);
+  app.use(limiter.middleware);
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -156,9 +112,16 @@ async function bootstrap() {
 
   await app.listen(port, '0.0.0.0');
   logger.log(`SmartWardrobe API listening on http://localhost:${port}/${prefix}`);
-  // Load the clothing model and build the label bank now, in the background,
-  // so the first photo a user uploads is not the slow one.
-  void import('./clothing-vision/encoder').then((e) => e.warmup()).catch(() => undefined);
+  // Load the clothing model and label bank now, in the background, so the
+  // first photo a user adds does not pay the whole model start-up cost.
+  if (!/^(off|0|false|no)$/i.test(String(process.env.CLOTHING_VISION || ''))) {
+    const t0 = Date.now();
+    void require('./clothing-vision/encoder')
+      .warmup()
+      .then((ok: boolean) =>
+        logger.log(`Clothing model warm-up ${ok ? 'done' : 'unavailable'} in ${Date.now() - t0} ms`),
+      );
+  }
   logger.log(`Health check:  http://localhost:${port}/${prefix}/health`);
 }
 

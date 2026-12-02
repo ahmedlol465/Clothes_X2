@@ -19,6 +19,9 @@ import { StyleProfile } from '../../database/entities/identity.entity';
 import { CreateOutfitDto } from './dto/create-outfit.dto';
 import { Wardrobe, WardrobeItem } from '../../database/entities/wardrobe.entity';
 import { applyFreshnessRotation } from '../../freshness';
+import * as weatherEngine from '../../weather';
+import { OutfitIntentService } from './outfit-intent.service';
+import { OutfitReasonService } from './outfit-reason.service';
 
 @Injectable()
 export class OutfitsService {
@@ -35,6 +38,8 @@ export class OutfitsService {
     private readonly wardrobeRepo: Repository<Wardrobe>,
     @InjectRepository(StyleProfile)
     private readonly styleProfileRepo: Repository<StyleProfile>,
+    private readonly reasons: OutfitReasonService,
+    private readonly intent: OutfitIntentService,
   ) {}
 
   private async userWardrobeIds(userId: string): Promise<string[]> {
@@ -80,31 +85,80 @@ export class OutfitsService {
     await this.styleProfileRepo.save(row);
   }
 
-  recommended(userId: string, query: Record<string, unknown>) {
-    const occasion = String(query.occasion ?? 'casual');
-    const tempC = Number(query.tempC ?? 24);
+  async recommended(userId: string, query: Record<string, unknown>) {
     const count = Number(query.count ?? 3);
-    const weather = {
-      tempC,
-      condition: tempC >= 26 ? 'sunny' : 'partly cloudy',
-    };
+    // His own words, when given, translate into the engine's usual inputs:
+    // the occasion he means and a focus the search scores for. The rule
+    // engine still makes every decision.
+    let occasion = String(query.occasion ?? 'casual');
+    let focus = '';
+    let intentSource: string | undefined;
+    if (query.query != null && `${query.query}`.trim() !== '') {
+      const parsed = await this.intent.parse(`${query.query}`);
+      if (parsed.occasion) occasion = parsed.occasion;
+      focus = parsed.focus;
+      intentSource = parsed.source;
+    }
+    // Real weather when the caller does not pin a temperature (the app's
+    // weather pill already resolves GPS live weather; the recommendation
+    // should dress for the same sky). An explicit tempC still wins, so
+    // tests and dev tools keep a deterministic input.
+    let weather: Record<string, unknown>;
+    if (query.tempC != null && `${query.tempC}`.trim() !== '') {
+      const tempC = Number(query.tempC);
+      weather = {
+        tempC,
+        condition: tempC >= 26 ? 'sunny' : 'partly cloudy',
+      };
+    } else {
+      try {
+        const target: Record<string, unknown> = {};
+        if (query.lat != null && query.lon != null) {
+          target.latitude = Number(query.lat);
+          target.longitude = Number(query.lon);
+        }
+        if (query.city) target.city = String(query.city);
+        const live: any = await weatherEngine.resolve(
+          Object.keys(target).length ? target : undefined,
+        );
+        weather = {
+          tempC: live.tempC,
+          condition: live.condition,
+          tags: live.tags,
+          summary: live.summary,
+        };
+      } catch {
+        weather = { tempC: 24, condition: 'partly cloudy' };
+      }
+    }
     return this.userWardrobeIds(userId).then((itemIds) => {
       if (itemIds.length === 0) return Promise.resolve([]);
       return this.itemRepo.find({ where: { id: In(itemIds) } });
-    }).then((items) => {
+    }).then(async (items) => {
           const outfits = aiEngine.generateOutfits(items, {
             occasion,
             weather,
             styleProfile: readStyleProfile(null),
+            focus,
             count,
           });
+          const rotated = applyFreshnessRotation(
+            outfits,
+            new Map(items.map((item) => [item.id, item])),
+          );
+          // One plain sentence on why each pick works; AI phrasing when
+          // available, an honest template otherwise. Never blocks the list.
+          const withReasons = await Promise.all(
+            rotated.map(async (outfit: any) => ({
+              ...outfit,
+              reason: await this.reasons.explain(outfit, weather, occasion),
+            })),
+          );
           return {
-            outfits: applyFreshnessRotation(
-              outfits,
-              new Map(items.map((item) => [item.id, item])),
-            ),
+            outfits: withReasons,
             weather,
             occasion,
+            ...(intentSource ? { intent: { focus, source: intentSource } } : {}),
           };
         });
   }

@@ -50,7 +50,7 @@ function explainOutfit(items: any, ctx: any = {}, compat: any = null) {
 // ----------------------------------------------------------------- ranking
 
 /** Number of candidates to keep per slot during the beam search. */
-const BEAM_PER_SLOT = 6;
+const BEAM_PER_SLOT = 10;
 const BEAM_WIDTH = 8;
 const MAX_COMBOS = 400;
 
@@ -66,6 +66,23 @@ const MAX_COMBOS = 400;
  */
 const CLIMATE_WEIGHT = { outerwear: 0.55, dress: 0.4, shoes: 0.3, top: 0.28, bottom: 0.25, accessory: 0.15 };
 const CLIMATE_FLOOR = 40; // below this the piece is actively wrong for the weather
+
+/**
+ * Season the weather is actually in. The calendar month is the wrong signal
+ * when the caller pins a temperature (or the live weather disagrees with the
+ * date): the audit found winter-labelled pieces recommended at 35C because
+ * the season score only read today's date.
+ */
+function monthForWeather(weather: any = {}, fallback?: number) {
+  const t = Number(weather?.tempC);
+  if (weather?.tempC == null || !Number.isFinite(t)) return fallback ?? (new Date().getMonth() + 1);
+  if (t >= 28) return 7; // summer
+  if (t >= 21) return 5; // spring (mild, next to summer)
+  if (t >= 12) return 10; // autumn
+  return 1; // winter
+}
+
+const VARIETY_JITTER = 7;
 
 function rankSlot(pool: any, slot: any, ctx: any = {}) {
   const { occasion = '', weather = {}, styleProfile = {}, memory = null, focus = '' } = ctx;
@@ -85,17 +102,34 @@ function rankSlot(pool: any, slot: any, ctx: any = {}) {
       let score = 0;
       if (target != null) score += Math.max(0, 1 - Math.abs(tax.formalityOf(item) - target) / 5) * 30;
       const climate = tax.weatherScore(item, weather);
+      // Dressy occasions: pieces that read as sportswear or beachwear lose
+      // out to anything dressier, even when the climate score favours them.
+      if (target != null && target >= 4) {
+        const f = tax.formalityOf(item);
+        if (f <= 2) score -= 25;
+        else if (f <= 3) score -= 8;
+      }
       score += climate * climateWeight;
       score += memoryStore.itemAffinity(memory, item) * 24;
       if (focus) score += retrieval.lexicalScore(focus, item) * 26;
       // Rotation pressure: unworn pieces climb.
       const worn = Number(item.timesWorn || 0);
       score += worn === 0 ? 8 : Math.max(0, 6 - worn * 0.35);
+      // Small random nudge so repeat requests don't return the same few
+      // outfits. Off under test so specs stay deterministic.
+      if (process.env.NODE_ENV !== 'test') score += Math.random() * VARIETY_JITTER;
       // Hard disqualification, but only while something wearable survives.
       return { item, score, climate };
     })
     .sort((a, b) => b.score - a.score);
 
+  // Very cold: shorts and tank tops are out while anything else exists.
+  if (Number(weather.tempC ?? 24) <= 10) {
+    const bare = (c: any) => /short|tank|sleeveless|crop/.test(
+      tax.normalize(`${c.item.subcategory || ''} ${c.item.legacy?.analysis?.subcategory || ''} ${c.item.name || ''}`));
+    const covered = scored.filter((c) => !bare(c));
+    if (covered.length) scored.splice(0, scored.length, ...covered);
+  }
   const viable = scored.filter((c) => c.climate >= CLIMATE_FLOOR);
   const useable = viable.length ? viable : scored;
   return useable.slice(0, BEAM_PER_SLOT).map((c) => c.item);
@@ -110,7 +144,7 @@ function rankSlot(pool: any, slot: any, ctx: any = {}) {
  */
 function beamSearch(pool: any, ctx: any = {}) {
   const { weather = {}, occasion = '' } = ctx;
-  const month = ctx.month ?? (new Date().getMonth() + 1);
+  const month = ctx.month ?? monthForWeather(weather);
   const scoreCtx = { occasion, weather, styleProfile: ctx.styleProfile, memory: ctx.memory, month };
   const anchor = ctx.anchor || null;
 
@@ -145,15 +179,24 @@ function beamSearch(pool: any, ctx: any = {}) {
     const needsOuter = slot === 'outerwear'
       && (anchorSlot === 'outerwear'
         || Number(weather.tempC ?? 24) <= 21
-        || (tax.occasionTarget(occasion) ?? 2) >= 4);
+        // A dressy occasion wants a jacket only when it is not hot: a blazer
+        // at 35C is the audit's top failure.
+        || ((tax.occasionTarget(occasion) ?? 2) >= 4 && Number(weather.tempC ?? 24) <= 27));
     if (slot === 'outerwear' && !needsOuter) continue;
 
     // When the user names a garment, that garment is not a hint - it is a
     // requirement. Ranking alone used to drop it, so the reply would claim it
     // was "anchored" on a piece the outfit did not contain.
+    // Dresses rank first for dressy occasions and would fill every bottom
+    // candidate: rank them apart from separates and keep only the best four.
     const candidates = anchor && tax.slotOf(anchor) === slot
       ? [anchor]
-      : rankSlot(pool, slot, ctx);
+      : slot === 'bottom'
+        ? [
+          ...rankSlot(pool.filter((i) => !tax.isOnePiece(i)), slot, ctx),
+          ...rankSlot(pool.filter((i) => tax.isOnePiece(i)), slot, ctx).slice(0, 4),
+        ]
+        : rankSlot(pool, slot, ctx);
     if (!candidates.length) {
       if (required) continue; // tolerate an incomplete wardrobe
       continue;
@@ -165,10 +208,56 @@ function beamSearch(pool: any, ctx: any = {}) {
         next.push(beam); // dress already covers this slot
         continue;
       }
-      for (const candidate of candidates) {
+      // A beam that already wears a one-piece has no bottom to add.
+      if (slot === 'bottom' && beam.pieces.some((p) => tax.isOnePiece(p))) {
+        next.push(beam);
+        continue;
+      }
+      const bottom = beam.pieces.find((p) => tax.slotOf(p) === 'bottom');
+      // Shoes keep to their side of the formality line (no dress shoes
+      // under joggers, no sneakers under a suit) - unless every option
+      // would break the rule, in which case the best mismatch still beats
+      // bare feet.
+      let usable = candidates;
+      if (slot === 'shoes' && bottom) {
+        const matched = candidates.filter((c) => tax.shoesMatchBottom(c, bottom));
+        if (matched.length) usable = matched;
+      }
+      // Sport: athletic shoes only, while any exist in the pool.
+      if (slot === 'shoes' && /sport|gym|workout|run|train/.test(String(occasion).toLowerCase())) {
+        const athletic = usable.filter((c) => tax.isAthleticShoe(c));
+        if (athletic.length) usable = athletic;
+      }
+      // Open shoes stay out of the cold and out of dressy occasions, while
+      // any closed pair is available.
+      if (slot === 'shoes') {
+        const cold = Number(weather.tempC ?? 24) <= 12;
+        const dressy = (tax.occasionTarget(occasion) ?? 2) >= 4;
+        if (cold || dressy) {
+          const closed = usable.filter((c) => !tax.isOpenShoe(c));
+          if (closed.length) usable = closed;
+        }
+      }
+      // Colours that fight (red with green, red with pink, 3+ loud colours):
+      // skip them while a calmer option exists for this beam.
+      const calm = usable.filter(
+        (c) => !tax.colorClash([...beam.pieces, c]),
+      );
+      if (calm.length) usable = calm;
+      for (const candidate of usable) {
         // Never pick the same garment twice.
         if (beam.pieces.some((p) => p.id === candidate.id)) continue;
-        const pieces = [...beam.pieces, candidate];
+        // A belt only goes with pants that take one - never with joggers
+        // or sweats. The accessory slot is optional, so skip the pairing.
+        if (slot === 'accessory' && bottom
+          && tax.isBelt(candidate) && !tax.takesABelt(bottom)) continue;
+        // A dress is a whole outfit base: it replaces the chosen top rather
+        // than being worn as trousers under it.
+        let base = beam.pieces;
+        if (slot === 'bottom' && tax.isOnePiece(candidate)) {
+          base = beam.pieces.filter((p) => tax.slotOf(p) !== 'top' || p === anchor);
+        }
+        const pieces = [...base, candidate];
         next.push({ pieces, score: scoring.scoreOutfit(pieces, scoreCtx).match });
         if (next.length >= MAX_COMBOS) break;
       }
@@ -176,7 +265,14 @@ function beamSearch(pool: any, ctx: any = {}) {
     }
     if (!next.length) continue;
     next.sort((a, b) => b.score - a.score);
-    beams = next.slice(0, BEAM_WIDTH);
+    // Dress looks are a minority of any wardrobe: keep at most four in the
+    // beam, or one well-scoring dress drowns out every other outfit.
+    let dresses = 0;
+    beams = next.filter((b) => {
+      if (!b.pieces.some((p) => tax.isOnePiece(p))) return true;
+      dresses += 1;
+      return dresses <= 4;
+    }).slice(0, BEAM_WIDTH);
   }
 
   return beams;
@@ -228,7 +324,7 @@ function generateOutfits(wardrobe: any[] = [], opts: any = {}) {
   });
   if (!beams.length) return [];
 
-  const month = opts.month ?? (new Date().getMonth() + 1);
+  const month = opts.month ?? monthForWeather(weather);
   const scored = beams.map((b) => {
     const result = scoring.scoreOutfit(b.pieces, {
       occasion, weather, styleProfile, memory, month,
@@ -284,7 +380,7 @@ function toOutfit(c, occasion, idx) {
     itemIds: c.pieces.map((p) => p.id),
     pieces: c.pieces.map((p) => p.name),
     items: c.pieces,
-    image: c.pieces[0]?.image,
+    image: c.pieces[0]?.image ?? c.pieces[0]?.imageUrl,
   };
 }
 
@@ -466,7 +562,7 @@ function finishRemix(items, original, rule, ctx, variant, wasRegenerated, note =
       itemIds: items.map((p) => p.id),
       pieces: items.map((p) => p.name),
       items,
-      image: items[0]?.image,
+      image: items[0]?.image ?? items[0]?.imageUrl,
       keptFromOriginal: items.filter((k) => original.some((o) => o.id === k.id)).length,
       regenerated: !!wasRegenerated,
       ...(note ? { note } : {}),

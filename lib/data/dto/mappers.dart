@@ -99,7 +99,9 @@ Outfit outfitFromJson(Map<String, dynamic> json) => Outfit(
         for (final b in (json['breakdown'] as List? ?? const []))
           if (b is Map) matchFactorFromJson(Map<String, dynamic>.from(b)),
       ],
-      explanation: json['explanation'] as String?,
+      // The engine's one-line reason first; older payloads only
+      // carried `explanation` (a pieces recap, not a real reason).
+      explanation: (json['reason'] ?? json['explanation']) as String?,
       favorite: json['favorite'] == true,
       completeness: (json['completeness'] as num?)?.toDouble(),
       variant: json['variant'] as String?,
@@ -249,6 +251,7 @@ UserProfile userProfileFromJson(Map<String, dynamic> json) {
         ? '${json['email'] ?? 'Member'}'
         : '${json['name']}'.trim(),
     email: '${json['email'] ?? ''}',
+    role: '${json['role'] ?? 'user'}',
     createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}')?.toLocal(),
     avatarUrl: json['avatarUrl'] == null
         ? null

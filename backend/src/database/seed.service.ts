@@ -14,6 +14,7 @@ import {
 import { Wardrobe, WardrobeItem } from './entities/wardrobe.entity';
 import { Outfit, OutfitFeedback, OutfitItem } from './entities/outfit.entity';
 import { CalendarEvent } from './entities/planner.entity';
+import { ensureSchema } from './ensure-schema';
 import { WeeklyPlan } from './entities/weekly-plan.entity';
 import { ShoppingItem } from './entities/shopping.entity';
 import { CommunityLook, TrendStyle } from './entities/content.entity';
@@ -341,13 +342,14 @@ async function seedPlanner(manager: EntityManager, report: SeedReport): Promise<
   }
 
   const plan = manager.getRepository(WeeklyPlan);
-  if ((await plan.count()) > 0) {
+  if ((await plan.count({ where: { userId: DEMO_USER_ID } })) > 0) {
     mark(report, 'skipped', 'weeklyPlan');
     return;
   }
   for (const day of DEMO_WEEKLY_PLAN) {
     await plan.save(
       plan.create({
+        userId: DEMO_USER_ID,
         weekday: day.weekday,
         date: day.date,
         occasion: day.occasion,
@@ -442,6 +444,18 @@ export class SeedService implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
+    try {
+      const applied = await ensureSchema(this.ds);
+      if (applied.length) {
+        this.logger.log(`Schema repair: ${applied.length} additive change(s) applied.`);
+      }
+    } catch (e) {
+      this.logger.warn(`Schema repair skipped: ${(e as Error).message}`);
+    }
+    // Plans used to be one global table; hand the old rows to the demo user.
+    await this.ds
+      .query('UPDATE weekly_plans SET userId = ? WHERE userId IS NULL', [DEMO_USER_ID])
+      .catch(() => undefined);
     if (!(this.config.get<boolean>('seedOnBoot') ?? true)) return;
 
     const users = this.ds.getRepository(User);

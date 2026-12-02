@@ -157,6 +157,40 @@ function sentences(phrases, templates) {
 }
 
 /**
+ * Photo anchors: a handful of real example photos per look-alike label, in
+ * assets/vision-anchors/<label-slug>/. Text prompts alone cannot separate
+ * some pairs — the model scores a plain crew-neck tee closer to the
+ * "polo shirt" centroid no matter how the phrases are worded — so labels
+ * that carry anchors can compare the photo against the example photos
+ * directly. A missing folder just means no anchor: text-only, as before.
+ */
+const ANCHORS_DIR = path.join(__dirname, '..', '..', 'assets', 'vision-anchors');
+
+function anchorSlug(label) {
+  return label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+
+async function loadAnchor(label) {
+  try {
+    const dir = path.join(ANCHORS_DIR, anchorSlug(label));
+    const files = (await fs.promises.readdir(dir)).filter((f) => /\.(jpe?g|png)$/i.test(f));
+    if (!files.length) return null;
+    const vecs = [];
+    for (const f of files) {
+      const img = await state.tf.RawImage.read(path.join(dir, f));
+      vecs.push(await embedImage(img));
+    }
+    const dim = state.dim;
+    const acc = new Array(dim).fill(0);
+    for (const v of vecs) for (let j = 0; j < dim; j++) acc[j] += v[j];
+    for (let j = 0; j < dim; j++) acc[j] /= vecs.length;
+    return normalize(acc);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Build one centroid per declared value.
  *
  * The centroid averages normalised embeddings over every (phrase x template)
@@ -182,11 +216,20 @@ async function buildBank() {
   return { garments, nonClothing, styles, genders, seasons, patterns, materials };
 }
 
+/** Attach photo anchors to the bank's garment labels (no folder, no anchor). */
+async function withAnchors(garments) {
+  return Promise.all(garments.map(async (g) => {
+    const anchorVec = await loadAnchor(g.subcategory);
+    return anchorVec ? { ...g, anchorVec } : g;
+  }));
+}
+
 /**
  * Disk cache for the label bank. Building it embeds ~1000 prompts and takes
  * tens of seconds on a CPU, so without a cache the first upload after every
  * restart waits for it. The key covers the model and every prompt, so editing
  * prompts.ts or switching model rebuilds it. Lives in .model-cache (git-ignored).
+ * Anchors are NOT cached: they re-attach after every load, cached or not.
  */
 function bankCachePath() {
   const crypto = require('node:crypto');
@@ -225,6 +268,7 @@ async function bank() {
   state.bankPromise = (async () => {
     state.bank = (await readBankCache()) || (await buildBank());
     writeBankCache(state.bank);
+    state.bank = { ...state.bank, garments: await withAnchors(state.bank.garments) };
     state.warm = true;
     return state.bank;
   })();

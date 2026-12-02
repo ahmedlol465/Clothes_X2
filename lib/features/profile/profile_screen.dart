@@ -12,6 +12,9 @@ import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../data/app_state.dart';
 import '../../data/controllers/account_controller.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/locale_controller.dart';
+import '../admin/admin_orders_screen.dart';
 import 'profile_settings_screens.dart';
 import 'widgets.dart';
 
@@ -85,6 +88,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               const SizedBox(height: Insets.md),
               entry('My Style Profile', _openStyleProfile),
+              entry(AppLocalizations.of(context).language, _chooseLanguage),
+              if (widget._accountController.profile?.isAdmin ?? false)
+                entry(
+                  AppLocalizations.of(context).adminMenuOrders,
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AdminOrdersScreen(),
+                    ),
+                  ),
+                ),
               entry(
                 'AI Stylist Settings',
                 () => Navigator.of(context).push(
@@ -114,6 +127,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         );
       },
+    );
+  }
+
+  void _chooseLanguage() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final l in LocaleController.supported)
+              ListTile(
+                title: Text(LocaleController.names[l.languageCode]!,
+                    style: AppText.bodyStrong),
+                trailing: LocaleController.instance.locale?.languageCode ==
+                        l.languageCode
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () {
+                  LocaleController.instance.set(l);
+                  Navigator.of(sheetContext).pop();
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 

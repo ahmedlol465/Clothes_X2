@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../core/icons/sw_icon.dart';
 import '../../../core/widgets/sw_widgets.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../data/models.dart';
 
 /// Backend avatar when one is set, the bundled photo otherwise, and the
