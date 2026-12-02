@@ -113,11 +113,6 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
     return out;
   }
 
-  bool get _advancedFiltersActive =>
-      _colorFilters.isNotEmpty ||
-      _seasonFilters.isNotEmpty ||
-      _formalityFilters.isNotEmpty;
-
   void _openFilterSheet(List<ClothingItem> items) {
     final colors = <String>{
       for (final i in items)
@@ -531,8 +526,4 @@ class _AddClothesBar extends StatelessWidget {
   }
 }
 
-void _toast(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
+

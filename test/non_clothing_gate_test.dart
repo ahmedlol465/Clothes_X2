@@ -27,23 +27,8 @@ void main() {
   // Widget tests default to TargetPlatform.android, which makes ApiConfig
   // resolve the Android-emulator host (10.0.2.2) instead of this machine.
   // These tests talk to a local backend, so pin the desktop platform.
-  setUpAll(() async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-    // Token persistence needs a plugin; give it the in-memory test store.
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    // Wardrobe upload/analysis are user-scoped, so sign in as the demo user
-    // before driving the app path.
-    final signedIn = await AppState.instance.accountController.login(
-      'karim@fashiontech.com',
-      'wardrobe2024',
-    );
-    expect(signedIn, isTrue, reason: 'demo credentials must work');
-  });
-  tearDownAll(() => debugDefaultTargetPlatformOverride = null);
-
   final base =
       Platform.environment['API_BASE_URL'] ?? 'http://localhost:3002/api';
-
 
   Future<bool> backendUp() async {
     final client = HttpClient();
@@ -58,6 +43,21 @@ void main() {
       client.close();
     }
   }
+
+  setUpAll(() async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    // Token persistence needs a plugin; give it the in-memory test store.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    if (!await backendUp()) return;
+    // Wardrobe upload/analysis are user-scoped, so sign in as the demo user
+    // before driving the app path.
+    final signedIn = await AppState.instance.accountController.login(
+      'karim@fashiontech.com',
+      'wardrobe2024',
+    );
+    expect(signedIn, isTrue, reason: 'demo credentials must work');
+  });
+  tearDownAll(() => debugDefaultTargetPlatformOverride = null);
 
   Future<Set<String>> storageNames() async {
     final dir = Directory('backend/storage');

@@ -3,11 +3,25 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { aiEngine } from '../../common/legacy/legacy-modules';
+import { filterGenderCompatible, normalizeUserGender } from '../../gender';
+import type { UserGender } from '../../gender';
 import { toLegacyItem } from '../planner/planner.service';
+import { StylistContextService } from '../stylist/services/context.service';
 import { Wardrobe, WardrobeItem } from '../../database/entities/wardrobe.entity';
 import { ShoppingItem, ShopOrder, WishlistItem } from '../../database/entities/shopping.entity';
 import { CheckoutDto } from './dto/shop.dto';
 import { customerPrice, pageParams, uniqueOrderNumber, round2, SHOP_MARKUP_PERCENT, withMarkup } from './pricing';
+
+// Scraped catalog rows carry no gender field, so product eligibility uses the
+// same name/URL heuristic across every shopping recommendation path.
+const GENDER_MARKERS: Record<UserGender, RegExp> = {
+  male: /(women'?s?|womens|ladies|female|girl|dress|skirt|skort|blouse|bra(let)?|leggings?|heels?|cami|crop(ped)?|sculpt|bustier|cardigan|tunic|midi|maxi|bikini|lingerie|maternity|petal|blush|boat[- ]neck|baby[- ]tee)/i,
+  female: /\b(men'?s?|mens|male|menswear|boxers?)\b/i,
+};
+
+function productGenderAllowed(gender: UserGender | null, product: ShoppingItem): boolean {
+  return !gender || !GENDER_MARKERS[gender].test(`${product.name ?? ''} ${product.productUrl ?? ''}`);
+}
 
 @Injectable()
 export class ShopService {
@@ -22,6 +36,7 @@ export class ShopService {
     private readonly wishlistRepo: Repository<WishlistItem>,
     @InjectRepository(ShopOrder)
     private readonly orderRepo: Repository<ShopOrder>,
+    private readonly contextService: StylistContextService,
   ) {}
 
   private async userWardrobeLegacyItems(userId: string) {
@@ -35,13 +50,15 @@ export class ShopService {
 
   async recommended(userId: string) {
     const wardrobe = await this.userWardrobeLegacyItems(userId);
-    const gap = aiEngine.wardrobeGap(wardrobe);
+    const styleProfile = await this.contextService.styleProfile(userId);
+    const gap = aiEngine.wardrobeGap(wardrobe, { styleProfile });
+    const gender = normalizeUserGender(styleProfile?.gender);
     const products = await this.productRepo.find({
       where: { inStock: true },
       order: { compatibilityScore: 'DESC' },
-      take: 12,
     });
-    const picks = products.map((product, index) => ({
+    const eligible = products.filter((p) => productGenderAllowed(gender, p)).slice(0, 12);
+    const picks = eligible.map((product, index) => ({
       ...withMarkup(product),
       reason: gap.gaps[index]?.reason || product.reason,
     }));
@@ -95,26 +112,13 @@ export class ShopService {
     // catalog rows would produce nonsense totals.
     const currency = `${body?.currency ?? 'EGP'}`;
     const style = body?.style ? `${body.style}`.toLowerCase() : null;
-    const gender = body?.gender === 'male' || body?.gender === 'female' ? body.gender : null;
+    const gender = normalizeUserGender(
+      (await this.contextService.styleProfile(userId)).gender,
+    );
     const excludeIds = new Set(
       Array.isArray(body?.excludeIds) ? body.excludeIds.map((v: unknown) => `${v}`) : [],
     );
 
-    // Gender is a keyword heuristic on the product name: scraped catalogs
-    // carry no gender field, so we only exclude obviously-opposite-gendered
-    // items and keep everything unknown/unisex eligible.
-    // Keyword heuristic over the product title AND its URL handle: scraped
-    // catalogs carry no gender field, and store photos often show the
-    // garment on a model, so a feminine-coded name is the only signal we
-    // have. For men we filter aggressively - the user would rather see a
-    // smaller honest set than a women's piece in his outfit.
-    const GENDER_MARKERS: Record<string, RegExp> = {
-      male: /(women'?s?|womens|ladies|female|girl|dress|skirt|skort|blouse|bra(let)?|leggings?|heels?|cami|crop(ped)?|sculpt|bustier|cardigan|tunic|midi|maxi|bikini|lingerie|maternity|petal|blush|boat[- ]neck|baby[- ]tee)/i,
-      female: /\b(men'?s?|mens|male|menswear|boxers?)\b/i,
-    };
-    const genderOk = (p: ShoppingItem) =>
-      !gender ||
-      !GENDER_MARKERS[gender].test(`${p.name ?? ''} ${p.productUrl ?? ''}`);
 
     const products = await this.productRepo.find({
       where: { inStock: true, currency },
@@ -130,13 +134,13 @@ export class ShopService {
           Record<string, string>
       )[category];
     const eligible = (list: ShoppingItem[]) =>
-      list.filter((p) => !excludeIds.has(p.id) && genderOk(p) && slotName(p.category));
+      list.filter((p) => !excludeIds.has(p.id) && productGenderAllowed(gender, p) && slotName(p.category));
     const scrapedSlots = new Set(eligible(scraped).map((p) => slotName(p.category)));
     const pool = CORE.every((c) => scrapedSlots.has(c)) ? scraped : products;
 
     const bySlot: Record<string, ShoppingItem[]> = {};
     for (const p of pool) {
-      if (excludeIds.has(p.id) || !genderOk(p)) continue;
+      if (excludeIds.has(p.id) || !productGenderAllowed(gender, p)) continue;
       const slot = (
         { Tops: 'top', Bottoms: 'bottom', Shoes: 'shoes', Outerwear: 'outerwear', Accessories: 'accessory' } as
           Record<string, string>
@@ -252,8 +256,10 @@ export class ShopService {
     };
 
     const wardrobe = await this.userWardrobeLegacyItems(userId);
+    const styleProfile = await this.contextService.styleProfile(userId);
+    const eligibleWardrobe = filterGenderCompatible(wardrobe, styleProfile?.gender);
     let best: any = null;
-    for (const base of wardrobe.slice(0, 8)) {
+    for (const base of eligibleWardrobe.slice(0, 8)) {
       const compat = aiEngine.calculateCompatibility([probe, base], {
         occasion: 'casual',
         weather: { tempC: 24 },

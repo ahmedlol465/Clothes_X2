@@ -12,6 +12,7 @@ import {
   LegacyUser,
   normalizeStyleProfile,
 } from './legacy.types';
+import { normalizeUserGender } from '../../gender';
 
 export const STYLE_COLORS = [
   'Black', 'White', 'Beige', 'Navy', 'Blue', 'Denim', 'Grey', 'Charcoal',
@@ -57,11 +58,15 @@ const list = (v: unknown, allowed: string[], max: number): string[] | null => {
 };
 
 /** Read a stored profile as a complete, valid object. */
+export function readStoredStyleProfile(dimensions: unknown): LegacyStyleProfile {
+  return readStyleProfile({ styleProfile: dimensions } as Partial<LegacyUser>);
+}
+
 export function readStyleProfile(user: Partial<LegacyUser> | null | undefined): LegacyStyleProfile {
   const stored = normalizeStyleProfile(user?.styleProfile);
   const fallback = defaultStyleProfile();
   return {
-    gender: STYLE_GENDERS.includes(String(stored.gender)) ? String(stored.gender) : null,
+    gender: normalizeUserGender(stored.gender),
     favoriteColors: list(stored.favoriteColors, STYLE_COLORS, 12) || fallback.favoriteColors,
     preferredStyles: list(stored.preferredStyles, STYLE_STYLES, 12) || fallback.preferredStyles,
     avoidedColors: list(stored.avoidedColors, STYLE_COLORS, 12) || fallback.avoidedColors,

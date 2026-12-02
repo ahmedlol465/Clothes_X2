@@ -20,6 +20,7 @@
 import * as path from 'node:path';
 
 import * as tax from './taxonomy';
+import { filterGenderCompatible } from './gender';
 
 const EMBED_MODEL = 'Xenova/all-MiniLM-L6-v2';
 const DIM = 384;
@@ -271,6 +272,10 @@ async function rank(query: any, wardrobe: any[] = [], opts: any = {}) {
   const excluded = new Set(excludeIds);
 
   let pool = wardrobe.filter((i) => i && !i.archived && !excluded.has(i.id));
+  pool = filterGenderCompatible(
+    pool,
+    opts.styleProfile ? opts.styleProfile.gender : opts.gender,
+  );
   if (slots && slots.length) pool = pool.filter((i) => slots.includes(tax.slotOf(i)));
   if (!pool.length) return [];
 

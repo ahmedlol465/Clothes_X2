@@ -84,7 +84,7 @@ class _ToggleCard extends StatelessWidget {
             ),
             Switch(
               value: value,
-              activeColor: AppColors.primary,
+              activeThumbColor: AppColors.primary,
               onChanged: onChanged,
             ),
           ],

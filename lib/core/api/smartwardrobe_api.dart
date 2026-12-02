@@ -518,8 +518,8 @@ class SmartWardrobeApi {
         await _client.post('/shop/outfit-builder', {
           'budget': budget,
           'occasion': occasion,
-          if (style != null) 'style': style,
-          if (gender != null) 'gender': gender,
+          'style': ?style,
+          'gender': ?gender,
           if (excludeIds.isNotEmpty) 'excludeIds': excludeIds,
         }),
       );

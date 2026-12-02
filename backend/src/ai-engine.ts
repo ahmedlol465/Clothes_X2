@@ -23,6 +23,7 @@ import * as tax from './taxonomy';
 import * as scoring from './scoring';
 import * as memoryStore from './style-memory';
 import * as retrieval from './retrieval';
+import { filterGenderCompatible } from './gender';
 import {
   arabicSlot,
   categoryLabel,
@@ -293,17 +294,10 @@ function generateOutfits(wardrobe: any[] = [], opts: any = {}) {
   const count = Math.min(8, Math.max(1, Number(opts.count) || 3));
   const excludeIds = new Set(opts.excludeIds || []);
 
-  let pool = (Array.isArray(wardrobe) ? wardrobe : []).filter(
+  const eligible = (Array.isArray(wardrobe) ? wardrobe : []).filter(
     (i) => i && !i.archived && !excludeIds.has(i.id),
   );
-  // The user's gender (set on onboarding) decides which pieces are shown.
-  // Unisex and unlabelled pieces always stay.
-  const wantGender = String(styleProfile.gender || '').toLowerCase();
-  if (wantGender === 'male' || wantGender === 'female') {
-    const opposite = wantGender === 'male' ? 'female' : 'male';
-    const filtered = pool.filter((i) => String(i.gender || '').toLowerCase() !== opposite);
-    if (filtered.length) pool = filtered;
-  }
+  const pool = filterGenderCompatible(eligible, styleProfile.gender);
   if (!pool.length) return [];
 
   // Anchor: build every outfit around one specific piece when asked. A piece
@@ -473,7 +467,10 @@ function remixOutfit(wardrobe, { itemIds = [], variant = 'casual', weather, styl
     throw new Error(`Unknown remix variant "${variant}". Use: ${Object.keys(REMIX_TARGETS).join('|')}`);
   }
 
-  const live = (Array.isArray(wardrobe) ? wardrobe : []).filter((i) => !i.archived);
+  const live = filterGenderCompatible(
+    (Array.isArray(wardrobe) ? wardrobe : []).filter((i) => !i.archived),
+    styleProfile?.gender,
+  );
   // Dedupe on the garment, not the id: the wardrobe can hold two "White Shirt"
   // rows, and a remix of an outfit that listed one must not produce a pair.
   const original = [];
@@ -719,9 +716,12 @@ function chatReply(message: any, ctx: any = {}) {
   const lang: LanguageCode = ctx.language || detectLanguage(message);
   const lr = (en: string, arText: string, arEg?: string) =>
     localizedReply(lang, en, arText, arEg);
-  const wardrobe = (ctx.wardrobe || []).filter((i) => !i.archived);
   const weather = ctx.weather || { tempC: 24, condition: 'partly cloudy', summary: '24°C' };
   const styleProfile = ctx.styleProfile || {};
+  const wardrobe = filterGenderCompatible<any>(
+    (ctx.wardrobe || []).filter((i) => !i.archived),
+    styleProfile.gender,
+  );
   const memory = ctx.memory || memoryStore.empty();
 
     const build = (occasion: any, extra: any = {}) =>
@@ -862,7 +862,7 @@ function chatReply(message: any, ctx: any = {}) {
       || /(سفر|رحله|رحلة|طيران|حقيبه|كبسوله)/.test(ar)) {
     const days = Number((q.match(/(\d+)\s*(day|night)/) || [])[1]) || 5;
     const outfit = build('travel');
-    const list = packingList(wardrobe, { days });
+    const list = packingList(wardrobe, { days, styleProfile });
     return {
       text: lr(
         `${intro} Pack ${list.items.length} pieces for ${days} days — that gives you about ${list.outfitsEstimate} combinations without repeating anything.`,
@@ -1194,8 +1194,11 @@ function filenameGuess(input: any = {}) {
  * Real gaps only: a missing category that actually blocks occasions the user
  * already has clothes for, plus occasion coverage and rotation health.
  */
-function wardrobeGap(wardrobe = []) {
-  const live = wardrobe.filter((i) => !i.archived);
+function wardrobeGap(wardrobe = [], opts: any = {}) {
+  const live = filterGenderCompatible(
+    wardrobe.filter((i) => !i.archived),
+    opts.styleProfile?.gender,
+  );
   const byCategory = live.reduce((acc, i) => {
     acc[i.category] = (acc[i.category] || 0) + 1;
     return acc;
@@ -1237,7 +1240,12 @@ function wardrobeGap(wardrobe = []) {
   // Occasion coverage: which contexts currently produce a wearable outfit?
   const contexts = ['casual', 'university', 'work', 'formal dinner', 'date night', 'travel', 'gym'];
   const coverage = contexts.map((occasion) => {
-    const outfits = generateOutfits(live, { occasion, weather: { tempC: 22 }, count: 1 });
+    const outfits = generateOutfits(live, {
+      occasion,
+      weather: { tempC: 22 },
+      styleProfile: opts.styleProfile,
+      count: 1,
+    });
     return { occasion, covered: outfits.length > 0, match: outfits[0]?.match ?? 0 };
   });
   for (const c of coverage.filter((x) => !x.covered)) {
@@ -1294,7 +1302,10 @@ function styleProfileFromWardrobe(wardrobe = [], feedback = []) {
  */
 function packingList(wardrobe: any[] = [], trip: any = {}) {
   const days = Math.min(21, Math.max(1, Number(trip.days) || 5));
-  const live = (Array.isArray(wardrobe) ? wardrobe : []).filter((i) => !i.archived);
+  const live = filterGenderCompatible(
+    (Array.isArray(wardrobe) ? wardrobe : []).filter((i) => !i.archived),
+    trip.styleProfile?.gender,
+  );
   if (!live.length) {
     return { destination: trip.destination || 'Trip', days, items: [], outfitsEstimate: 0, message: 'Add clothes to your wardrobe first.' };
   }

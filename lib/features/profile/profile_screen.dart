@@ -235,7 +235,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
                   final saved = await widget._accountController.removeAvatar();
-                  if (context.mounted && saved == null) {
+                  if (!mounted) return;
+                  if (saved == null) {
                     _toast(context, 'Could not remove the photo.', error: true);
                   }
                 },

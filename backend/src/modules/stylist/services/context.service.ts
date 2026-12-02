@@ -18,6 +18,7 @@ import {
 } from '../../../common/legacy/legacy-modules';
 import { ClothingAnalyzerService } from '@/modules/ai/analyzers/clothing-analyzer.service';
 import { readStyleProfile } from '../../../common/legacy/legacy-style';
+import { isGenderCompatible, normalizeUserGender } from '../../../gender';
 import { readStoredImage, sniffImageMime } from '../../../common/storage/storage';
 import { LegacyItem, LegacyUser } from '../../../common/legacy/legacy.types';
 import { Wardrobe, WardrobeItem } from '../../../database/entities/wardrobe.entity';
@@ -76,7 +77,7 @@ export class StylistContextService {
       createdAt: u.createdAt ? u.createdAt.toISOString() : new Date().toISOString(),
       avatarUrl: u.avatarUrl ?? null,
       styleProfile: {
-        gender: dimensions.gender === 'male' || dimensions.gender === 'female' ? dimensions.gender : null,
+        gender: normalizeUserGender(dimensions.gender),
         favoriteColors: Array.isArray(dimensions.favoriteColors) ? dimensions.favoriteColors : [],
         preferredStyles: Array.isArray(dimensions.preferredStyles) ? dimensions.preferredStyles : [],
         avoidedColors: Array.isArray(dimensions.avoidedColors) ? dimensions.avoidedColors : [],
@@ -117,6 +118,7 @@ export class StylistContextService {
       season: item.season ?? 'All Season',
       formality: item.formality ?? 'Casual',
       pattern: item.pattern ?? 'Plain',
+      gender: item.gender ?? null,
       brand: item.brand?.name ?? '',
       timesWorn: item.timesWorn ?? 0,
       lastWornLabel: item.lastWornLabel ?? null,
@@ -189,10 +191,12 @@ export class StylistContextService {
     const occasion =
       opts.occasion || aiEngine.detectOccasion(message) || 'casual';
 
+    const styleProfile = await this.styleProfile(userId);
     const ranked = await retrieval.rank(message, wardrobe, {
       weather,
       occasion,
       limit: opts.limit || 30,
+      styleProfile,
     });
 
     return {
@@ -201,7 +205,7 @@ export class StylistContextService {
       memory,
       weather,
       occasion,
-      styleProfile: await this.styleProfile(userId),
+      styleProfile,
       events: [],
       outfit: null,
     };
@@ -262,7 +266,7 @@ export class StylistContextService {
     const seen = new Set<string>();
     for (const id of [...new Set(ids || [])]) {
       const item = ctx.wardrobe.find((row: LegacyItem) => row.id === id);
-      if (!item) continue;
+      if (!item || !isGenderCompatible(ctx.styleProfile?.gender, item.gender)) continue;
       const key = taxonomy.garmentKey(item);
       if (seen.has(key)) continue;
       seen.add(key);

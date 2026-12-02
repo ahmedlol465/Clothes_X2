@@ -9,7 +9,6 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../data/app_state.dart';
-import '../../data/assets.dart';
 import '../../data/controllers/shop_controller.dart';
 import 'outfit_visual.dart';
 
@@ -119,13 +118,6 @@ class _OutfitStudioScreenState extends State<OutfitStudioScreen> {
         for (final raw in (_result?['items'] as List? ?? const []))
           Map<String, dynamic>.from(raw as Map),
       ];
-
-  Map<String, dynamic>? _itemForSlot(String slot) {
-    for (final item in _items) {
-      if (item['slot'] == slot) return item;
-    }
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -282,74 +274,6 @@ class _OutfitStudioScreenState extends State<OutfitStudioScreen> {
       onChanged: (v) {
         if (v != null) onChanged(v);
       },
-    );
-  }
-
-  /// The mannequin with the picked pieces layered per outfit slot.
-  Widget _avatarPanel() {
-    Widget layer(String slot, double top, double left, double width) {
-      final item = _itemForSlot(slot);
-      if (item == null) return const SizedBox.shrink();
-      return Positioned(
-        top: top,
-        left: left,
-        width: width,
-        child: SwProductImage(
-          image: '${item['imageUrl'] ?? ''}',
-          height: width,
-          radius: Radii.sm,
-        ),
-      );
-    }
-
-    const panelWidth = 320.0;
-    return Center(
-      child: SwCard(
-        padding: EdgeInsets.zero,
-        clip: true,
-        child: SizedBox(
-          width: panelWidth,
-          height: panelWidth * 1.25,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: ColoredBox(
-                  color: AppColors.background,
-                  child: Image.asset(
-                    Img.avatarMannequin,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.topCenter,
-                  ),
-                ),
-              ),
-              // Layers are positioned relative to the mannequin art: top on
-              // the torso, bottom on the legs, shoes at the feet, outerwear
-              // and accessory to the sides.
-              layer('top', 120, 120, 80),
-              layer('bottom', 205, 120, 80),
-              layer('shoes', 292, 126, 70),
-              layer('outerwear', 120, 222, 72),
-              layer('accessory', 215, 24, 64),
-              Positioned(
-                top: Insets.md,
-                right: Insets.md,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Insets.md,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: Radii.pillRadius,
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Text('Real store pieces', style: AppText.label),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 

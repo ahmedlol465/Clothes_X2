@@ -20,6 +20,7 @@ import {
   weatherEngine,
 } from '../../common/legacy/legacy-modules';
 import { ClothingAnalyzerService } from '../ai/analyzers/clothing-analyzer.service';
+import { filterGenderCompatible } from '../../gender';
 import { readStyleProfile } from '../../common/legacy/legacy-style';
 import { readStoredImage, sniffImageMime } from '../../common/storage/storage';
 import { LegacyItem, LegacyUser } from '../../common/legacy/legacy.types';
@@ -160,16 +161,18 @@ export class StylistService {
     const started = Date.now();
     const b = body || {};
     const resolved = b.weather || (await this.contextService.resolveWeather());
+    const styleProfile = await this.contextService.styleProfile(userId);
     const itemIds = b.itemIds || [];
     const items = await Promise.all(
       itemIds.map((id: string) =>
         this.itemRepo.findOne({ where: { id } }),
       ),
     ).then((rows) => rows.filter(Boolean));
-    if (items.length < 2) {
-      throw new BadRequestException('Provide at least 2 itemIds.');
+    const eligible = filterGenderCompatible(items, styleProfile?.gender);
+    if (eligible.length < 2) {
+      throw new BadRequestException('Provide at least 2 gender-compatible itemIds.');
     }
-    const legacyItems = items.map((item) => ({
+    const legacyItems = eligible.map((item) => ({
       id: item.id,
       userId,
       name: item.name,
@@ -183,13 +186,14 @@ export class StylistService {
       pattern: item.pattern ?? 'Plain',
       brand: item.brand?.name ?? '',
       timesWorn: item.timesWorn ?? 0,
+      gender: item.gender ?? null,
       createdAt: item.createdAt ? item.createdAt.toISOString() : new Date().toISOString(),
       archived: item.status === 'archived',
     }));
     const result = scoring.scoreOutfit(legacyItems, {
       occasion: b.occasion || 'casual',
       weather: resolved,
-      styleProfile: await this.contextService.styleProfile(userId),
+      styleProfile,
       memory: await this.contextService.memory(userId),
     });
     await this.trackAi('calculate-compatibility', Date.now() - started, { userId });
@@ -218,12 +222,17 @@ export class StylistService {
 
   async wardrobeGap(userId: string) {
     const wardrobe = await this.contextService.wardrobe(userId);
-    return aiEngine.wardrobeGap(wardrobe);
+    return aiEngine.wardrobeGap(wardrobe, {
+      styleProfile: await this.contextService.styleProfile(userId),
+    });
   }
 
   async packingList(userId: string, body: Record<string, any>) {
     const wardrobe = await this.contextService.wardrobe(userId);
-    return aiEngine.packingList(wardrobe, body || {});
+    return aiEngine.packingList(wardrobe, {
+      ...(body || {}),
+      styleProfile: await this.contextService.styleProfile(userId),
+    });
   }
 
   // ---------------------------------------------------------- chat (non-streaming)
@@ -254,6 +263,8 @@ export class StylistService {
     if (!wardrobe.length) {
       throw new BadRequestException('Add a few items to your wardrobe first.');
     }
+    const styleProfile = await this.contextService.styleProfile(userId);
+    const eligibleWardrobe = filterGenderCompatible(wardrobe, styleProfile?.gender);
 
     let dataUrl = body?.dataUrl || body?.imageUrl || null;
     if (!dataUrl && file) {
@@ -287,20 +298,20 @@ export class StylistService {
         userId,
       });
       return {
-        ...vision.matchSpec(spec, wardrobe),
+        ...vision.matchSpec(spec, eligibleWardrobe),
         source: 'filename',
         degraded: true,
       };
     }
 
     const weather = body?.weather || this.contextService.currentWeather();
-    const result = vision.matchSpec(spec, wardrobe, { weather });
+    const result = vision.matchSpec(spec, eligibleWardrobe, { weather });
 
     if (result.items.length >= 2) {
       const scored = scoring.scoreOutfit(result.items, {
         occasion: result.reference.occasion || 'casual',
         weather,
-        styleProfile: await this.contextService.styleProfile(userId),
+        styleProfile,
         memory: await this.contextService.memory(userId),
       });
       (result as { outfit?: { id: string; name: string; match: number; breakdown: any; explanation: string; itemIds: any[]; pieces: string[]; items: any[]; image: string | null } }).outfit = {
