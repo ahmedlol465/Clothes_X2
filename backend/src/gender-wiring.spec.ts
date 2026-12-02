@@ -35,6 +35,8 @@ function outfitsService(dimensions: unknown) {
     { find: jest.fn().mockResolvedValue(wardrobe) } as any,
     { findOne: jest.fn().mockResolvedValue({ id: 'w-1' }) } as any,
     { findOne: jest.fn().mockResolvedValue({ dimensions }) } as any,
+    { explain: jest.fn().mockResolvedValue('looks right') } as any,
+    { parse: jest.fn().mockResolvedValue({}) } as any,
   );
 }
 
@@ -95,6 +97,7 @@ describe('gender filtering service wiring', () => {
       { findOne: jest.fn().mockResolvedValue({ id: 'w-1' }) } as any,
       {} as any,
       {} as any,
+      {} as any,
       contextService,
     );
     const spy = jest.spyOn(aiEngine, 'calculateCompatibility');
@@ -126,6 +129,7 @@ describe('gender filtering service wiring', () => {
       { find: jest.fn().mockResolvedValue([]) } as any,
       { findOne: jest.fn().mockResolvedValue({ id: 'w-1' }) } as any,
       productRepo,
+      {} as any,
       {} as any,
       contextService,
     );

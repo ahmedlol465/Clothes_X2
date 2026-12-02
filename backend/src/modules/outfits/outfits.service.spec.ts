@@ -48,6 +48,8 @@ function makeService(wardrobeItems: any[], dimensions: unknown = { gender: 'male
     itemRepo as any,
     wardrobeRepo as any,
     styleProfileRepo as any,
+    { explain: jest.fn().mockResolvedValue('looks right') } as any,
+    { parse: jest.fn().mockResolvedValue({}) } as any,
   );
 
   return { service, outfitRepo, outfitItemRepo, itemRepo, styleProfileRepo };
