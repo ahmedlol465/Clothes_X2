@@ -143,7 +143,7 @@ export class PlannerService {
           weekday,
           date: null,
           occasion: OCCASIONS[index],
-          outfitName: String(pick?.name) || 'Planned look',
+          outfitName: String(pick?.name ?? '') || 'Planned look',
           image: pick?.image || null,
           outfitId: pick?.id || null,
           isToday: index === 0,
