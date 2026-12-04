@@ -320,6 +320,18 @@ abstract class AppLocalizations {
   /// **'Checkout'**
   String get checkout;
 
+  /// No description provided for @pickSizeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a size first'**
+  String get pickSizeFirst;
+
+  /// No description provided for @sizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Size: {size}'**
+  String sizeLabel(String size);
+
   /// No description provided for @checkoutFailed.
   ///
   /// In en, this message translates to:

@@ -220,7 +220,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Text(
-                  '${(l as Map)['qty']}x ${l['name']}  |  ${AppLocalizations.of(context).fromStore('${l['store'] ?? '-'}')}  |  store ${_money(l['storePrice'])} -> ${_money(l['price'])}',
+                  '${(l as Map)['qty']}x ${l['name']}${l['size'] != null ? ' (${l['size']})' : ''}  |  ${AppLocalizations.of(context).fromStore('${l['store'] ?? '-'}')}  |  store ${_money(l['storePrice'])} -> ${_money(l['price'])}',
                   style: AppText.caption,
                 ),
               ),

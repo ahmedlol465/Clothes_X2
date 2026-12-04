@@ -7,9 +7,12 @@ import '../models.dart';
 
 /// One cart line: a shop pick plus how many of it the user wants.
 class CartEntry {
-  CartEntry({required this.pick, this.qty = 1});
+  CartEntry({required this.pick, this.size, this.qty = 1});
 
   final ShoppingPick pick;
+
+  /// Chosen size, when the product has a size list.
+  final String? size;
   int qty;
 }
 
@@ -37,12 +40,13 @@ class CartController extends ChangeNotifier {
 
   int get count => entries.fold(0, (sum, e) => sum + e.qty);
 
-  void add(ShoppingPick pick) {
-    final existing = entries.where((e) => e.pick.id == pick.id);
+  void add(ShoppingPick pick, {String? size}) {
+    final existing =
+        entries.where((e) => e.pick.id == pick.id && e.size == size);
     if (existing.isNotEmpty) {
       existing.first.qty = (existing.first.qty + 1).clamp(1, 5);
     } else {
-      entries.add(CartEntry(pick: pick));
+      entries.add(CartEntry(pick: pick, size: size));
     }
     notifyListeners();
   }
@@ -117,7 +121,11 @@ class CartController extends ChangeNotifier {
       final res = await _api.shopCheckout({
         'items': [
           for (final e in entries)
-            {'shoppingItemId': e.pick.id ?? '', 'qty': e.qty},
+            {
+              'shoppingItemId': e.pick.id ?? '',
+              'qty': e.qty,
+              if (e.size != null) 'size': e.size,
+            },
         ],
         if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),

@@ -136,6 +136,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkout => 'Checkout';
 
   @override
+  String get pickSizeFirst => 'Pick a size first';
+
+  @override
+  String sizeLabel(String size) {
+    return 'Size: $size';
+  }
+
+  @override
   String get checkoutFailed => 'Checkout failed. Is the backend running?';
 
   @override

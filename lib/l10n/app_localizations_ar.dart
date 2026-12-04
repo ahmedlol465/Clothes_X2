@@ -135,6 +135,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkout => 'إتمام الطلب';
 
   @override
+  String get pickSizeFirst => 'اختار المقاس الأول';
+
+  @override
+  String sizeLabel(String size) {
+    return 'المقاس: $size';
+  }
+
+  @override
   String get checkoutFailed => 'فشل إتمام الطلب. هل الخادم شغال؟';
 
   @override

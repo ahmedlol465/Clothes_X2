@@ -483,6 +483,7 @@ class _ProductDetailSheet extends StatefulWidget {
 class _ProductDetailSheetState extends State<_ProductDetailSheet> {
   bool _checking = false;
   Map<String, dynamic>? _verdict;
+  String? _selectedSize;
 
   Future<void> _beforeYouBuy() async {
     setState(() {
@@ -575,9 +576,10 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                   for (final size in pick.sizes)
                     SwChip(
                       label: size,
-                      selected: false,
+                      selected: _selectedSize == size,
                       tone: SwChipTone.tinted,
                       dense: true,
+                      onTap: () => setState(() => _selectedSize = size),
                     ),
                 ],
               ),
@@ -613,7 +615,18 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
             OutlinedButton(
               onPressed: pick.inStock
                   ? () {
-                      AppState.instance.cartController.add(pick);
+                      if (pick.sizes.isNotEmpty && _selectedSize == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                                AppLocalizations.of(context).pickSizeFirst),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                        return;
+                      }
+                      AppState.instance.cartController
+                          .add(pick, size: _selectedSize);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('${pick.name} added to your cart'),
@@ -1032,7 +1045,10 @@ class _CartSheetState extends State<_CartSheet> {
                                           style: AppText.bodyStrong,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis),
-                                      Text(entry.pick.price,
+                                      Text(
+                                          entry.size != null
+                                              ? '${entry.pick.price} - ${AppLocalizations.of(context).sizeLabel(entry.size!)}'
+                                              : entry.pick.price,
                                           style: AppText.caption),
                                     ],
                                   ),

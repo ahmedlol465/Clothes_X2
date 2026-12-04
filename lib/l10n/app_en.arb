@@ -37,6 +37,15 @@
   "payCod": "Pay cash on delivery.",
   "placingOrder": "Placing your order…",
   "checkout": "Checkout",
+  "pickSizeFirst": "Pick a size first",
+  "sizeLabel": "Size: {size}",
+  "@sizeLabel": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "checkoutFailed": "Checkout failed. Is the backend running?",
   "codNote": "Cash on delivery. You pay when the order arrives.",
   "fieldName": "Name",

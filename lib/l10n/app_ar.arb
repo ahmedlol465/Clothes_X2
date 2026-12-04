@@ -37,6 +37,15 @@
   "payCod": "الدفع نقدًا عند الاستلام.",
   "placingOrder": "جاري تسجيل طلبك…",
   "checkout": "إتمام الطلب",
+  "pickSizeFirst": "اختار المقاس الأول",
+  "sizeLabel": "المقاس: {size}",
+  "@sizeLabel": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "checkoutFailed": "فشل إتمام الطلب. هل الخادم شغال؟",
   "codNote": "الدفع عند الاستلام. تدفع عند وصول الطلب.",
   "fieldName": "الاسم",
