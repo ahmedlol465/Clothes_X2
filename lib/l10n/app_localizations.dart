@@ -278,6 +278,126 @@ abstract class AppLocalizations {
   /// **'Pay store {cost} | customers {customers} | margin {margin}'**
   String payStore(String cost, String customers, String margin);
 
+  /// No description provided for @adminMenuProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin: Products'**
+  String get adminMenuProducts;
+
+  /// No description provided for @addProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product'**
+  String get addProduct;
+
+  /// No description provided for @editProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit product'**
+  String get editProduct;
+
+  /// No description provided for @deleteWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteWord;
+
+  /// No description provided for @cancelWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelWord;
+
+  /// No description provided for @saveWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveWord;
+
+  /// No description provided for @deleteProductConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this product? This cannot be undone.'**
+  String get deleteProductConfirm;
+
+  /// No description provided for @productSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get productSaved;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get fieldName;
+
+  /// No description provided for @fieldCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get fieldCategory;
+
+  /// No description provided for @fieldPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price (EGP)'**
+  String get fieldPrice;
+
+  /// No description provided for @fieldOriginalPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Original price (optional)'**
+  String get fieldOriginalPrice;
+
+  /// No description provided for @fieldImageUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Image URL (optional)'**
+  String get fieldImageUrl;
+
+  /// No description provided for @fieldStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Store'**
+  String get fieldStore;
+
+  /// No description provided for @fieldColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color (optional)'**
+  String get fieldColor;
+
+  /// No description provided for @fieldSizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sizes, comma separated (optional)'**
+  String get fieldSizes;
+
+  /// No description provided for @fieldReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why recommended (optional)'**
+  String get fieldReason;
+
+  /// No description provided for @inStockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get inStockLabel;
+
+  /// No description provided for @searchProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get searchProducts;
+
+  /// No description provided for @noProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'No products yet'**
+  String get noProducts;
+
   /// No description provided for @adminMenuOrders.
   ///
   /// In en, this message translates to:
@@ -343,12 +463,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cash on delivery. You pay when the order arrives.'**
   String get codNote;
-
-  /// No description provided for @fieldName.
-  ///
-  /// In en, this message translates to:
-  /// **'Name'**
-  String get fieldName;
 
   /// No description provided for @fieldPhone.
   ///

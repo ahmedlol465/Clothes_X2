@@ -114,6 +114,66 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get adminMenuProducts => 'الأدمن: المنتجات';
+
+  @override
+  String get addProduct => 'أضف منتج';
+
+  @override
+  String get editProduct => 'تعديل المنتج';
+
+  @override
+  String get deleteWord => 'حذف';
+
+  @override
+  String get cancelWord => 'إلغاء';
+
+  @override
+  String get saveWord => 'حفظ';
+
+  @override
+  String get deleteProductConfirm => 'تحذف المنتج ده؟ مفيش تراجع.';
+
+  @override
+  String get productSaved => 'اتحفظ';
+
+  @override
+  String get fieldName => 'الاسم';
+
+  @override
+  String get fieldCategory => 'الفئة';
+
+  @override
+  String get fieldPrice => 'السعر (جنيه)';
+
+  @override
+  String get fieldOriginalPrice => 'السعر قبل الخصم (اختياري)';
+
+  @override
+  String get fieldImageUrl => 'رابط الصورة (اختياري)';
+
+  @override
+  String get fieldStore => 'المتجر';
+
+  @override
+  String get fieldColor => 'اللون (اختياري)';
+
+  @override
+  String get fieldSizes => 'المقاسات مفصولة بفواصل (اختياري)';
+
+  @override
+  String get fieldReason => 'سبب الترشيح (اختياري)';
+
+  @override
+  String get inStockLabel => 'متوفر';
+
+  @override
+  String get searchProducts => 'دوّر في المنتجات';
+
+  @override
+  String get noProducts => 'مفيش منتجات لسه';
+
+  @override
   String get adminMenuOrders => 'الأدمن: الطلبات';
 
   @override
@@ -147,9 +207,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get codNote => 'الدفع عند الاستلام. تدفع عند وصول الطلب.';
-
-  @override
-  String get fieldName => 'الاسم';
 
   @override
   String get fieldPhone => 'الهاتف';

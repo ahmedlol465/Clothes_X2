@@ -114,6 +114,67 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get adminMenuProducts => 'Admin: Products';
+
+  @override
+  String get addProduct => 'Add product';
+
+  @override
+  String get editProduct => 'Edit product';
+
+  @override
+  String get deleteWord => 'Delete';
+
+  @override
+  String get cancelWord => 'Cancel';
+
+  @override
+  String get saveWord => 'Save';
+
+  @override
+  String get deleteProductConfirm =>
+      'Delete this product? This cannot be undone.';
+
+  @override
+  String get productSaved => 'Saved';
+
+  @override
+  String get fieldName => 'Name';
+
+  @override
+  String get fieldCategory => 'Category';
+
+  @override
+  String get fieldPrice => 'Price (EGP)';
+
+  @override
+  String get fieldOriginalPrice => 'Original price (optional)';
+
+  @override
+  String get fieldImageUrl => 'Image URL (optional)';
+
+  @override
+  String get fieldStore => 'Store';
+
+  @override
+  String get fieldColor => 'Color (optional)';
+
+  @override
+  String get fieldSizes => 'Sizes, comma separated (optional)';
+
+  @override
+  String get fieldReason => 'Why recommended (optional)';
+
+  @override
+  String get inStockLabel => 'In stock';
+
+  @override
+  String get searchProducts => 'Search products';
+
+  @override
+  String get noProducts => 'No products yet';
+
+  @override
   String get adminMenuOrders => 'Admin: Orders';
 
   @override
@@ -148,9 +209,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get codNote => 'Cash on delivery. You pay when the order arrives.';
-
-  @override
-  String get fieldName => 'Name';
 
   @override
   String get fieldPhone => 'Phone';

@@ -15,6 +15,7 @@ import '../../data/controllers/account_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/locale_controller.dart';
 import '../admin/admin_orders_screen.dart';
+import '../admin/admin_products_screen.dart';
 import 'profile_settings_screens.dart';
 import 'widgets.dart';
 
@@ -95,6 +96,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const AdminOrdersScreen(),
+                    ),
+                  ),
+                ),
+              if (widget._accountController.profile?.isAdmin ?? false)
+                entry(
+                  AppLocalizations.of(context).adminMenuProducts,
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AdminProductsScreen(),
                     ),
                   ),
                 ),
