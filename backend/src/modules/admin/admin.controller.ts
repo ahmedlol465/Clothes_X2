@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { Roles } from '../../common/decorators/auth.decorators';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { UserRole } from '../../common/vocabularies';
 import { AdminService } from './admin.service';
+import { AdminProductDto, UpdateAdminProductDto } from './dto/product.dto';
 
 @ApiTags('Admin')
 @ApiBearerAuth()
@@ -51,6 +52,30 @@ export class AdminController {
     @Query('payment') payment?: string,
   ) {
     return this.admin.orders(status, store, payment);
+  }
+
+  @Get('products')
+  @Roles(UserRole.ADMIN)
+  products(@Query() query: Record<string, any>) {
+    return this.admin.products(query);
+  }
+
+  @Post('products')
+  @Roles(UserRole.ADMIN)
+  createProduct(@Body() dto: AdminProductDto) {
+    return this.admin.createProduct(dto);
+  }
+
+  @Patch('products/:id')
+  @Roles(UserRole.ADMIN)
+  updateProduct(@Param('id') id: string, @Body() dto: UpdateAdminProductDto) {
+    return this.admin.updateProduct(id, dto);
+  }
+
+  @Delete('products/:id')
+  @Roles(UserRole.ADMIN)
+  deleteProduct(@Param('id') id: string) {
+    return this.admin.deleteProduct(id);
   }
 
   @Get('customers')

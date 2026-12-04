@@ -21,30 +21,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chooseLanguage => 'اختر اللغة';
 
   @override
-  String get adminOrdersTitle => 'الطلبات';
-
-  @override
-  String get statOrders => 'الطلبات';
-
-  @override
-  String get statNew => 'جديد';
-
-  @override
-  String get statRevenue => 'الإيرادات';
-
-  @override
-  String get tabOrders => 'الطلبات';
-
-  @override
-  String get tabBuyList => 'قائمة الشراء';
-
-  @override
-  String get tabCustomers => 'العملاء';
-
-  @override
-  String get filterAll => 'الكل';
-
-  @override
   String get statusNew => 'جديد';
 
   @override
@@ -60,61 +36,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusCancelled => 'ملغي';
 
   @override
-  String get noOrdersYet => 'لا توجد طلبات بعد.';
-
-  @override
-  String get noCustomersYet => 'لا يوجد عملاء بعد.';
-
-  @override
-  String get nothingToBuy => 'لا شيء للشراء: لا توجد طلبات جديدة أو مؤكدة.';
-
-  @override
-  String get cancelOrder => 'إلغاء';
-
-  @override
-  String markStatus(String status) {
-    return 'تحديد كـ $status';
-  }
-
-  @override
-  String get adminLoadError =>
-      'تعذر تحميل الطلبات. هل الحساب أدمن والخادم شغال؟';
-
-  @override
-  String get statusChangeError => 'تعذر تغيير الحالة.';
-
-  @override
-  String orderTotalLine(String total, String method, String payment) {
-    return 'الإجمالي $total ($method، $payment)';
-  }
-
-  @override
-  String fromStore(String store) {
-    return 'من: $store';
-  }
-
-  @override
-  String customerOrdersLine(String orders, String cancelled, String spent) {
-    return '$orders طلبات ($cancelled ملغاة) | الإنفاق $spent';
-  }
-
-  @override
-  String storesLabel(String stores) {
-    return 'المحلات: $stores';
-  }
-
-  @override
-  String lastOrderLabel(String number) {
-    return 'آخر طلب: $number';
-  }
-
-  @override
-  String payStore(String cost, String customers, String margin) {
-    return 'ادفع للمحل $cost | العملاء $customers | الهامش $margin';
-  }
-
-  @override
-  String get adminMenuOrders => 'الأدمن: الطلبات';
+  String get fieldName => 'الاسم';
 
   @override
   String get yourCart => 'سلتك';
@@ -135,13 +57,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkout => 'إتمام الطلب';
 
   @override
+  String get pickSizeFirst => 'اختار المقاس الأول';
+
+  @override
+  String sizeLabel(String size) {
+    return 'المقاس: $size';
+  }
+
+  @override
   String get checkoutFailed => 'فشل إتمام الطلب. هل الخادم شغال؟';
 
   @override
   String get codNote => 'الدفع عند الاستلام. تدفع عند وصول الطلب.';
-
-  @override
-  String get fieldName => 'الاسم';
 
   @override
   String get fieldPhone => 'الهاتف';

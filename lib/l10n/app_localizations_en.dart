@@ -21,30 +21,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseLanguage => 'Choose language';
 
   @override
-  String get adminOrdersTitle => 'Orders';
-
-  @override
-  String get statOrders => 'Orders';
-
-  @override
-  String get statNew => 'New';
-
-  @override
-  String get statRevenue => 'Revenue';
-
-  @override
-  String get tabOrders => 'Orders';
-
-  @override
-  String get tabBuyList => 'Buy list';
-
-  @override
-  String get tabCustomers => 'Customers';
-
-  @override
-  String get filterAll => 'All';
-
-  @override
   String get statusNew => 'New';
 
   @override
@@ -60,61 +36,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusCancelled => 'Cancelled';
 
   @override
-  String get noOrdersYet => 'No orders yet.';
-
-  @override
-  String get noCustomersYet => 'No customers yet.';
-
-  @override
-  String get nothingToBuy => 'Nothing to buy: no new or confirmed orders.';
-
-  @override
-  String get cancelOrder => 'Cancel';
-
-  @override
-  String markStatus(String status) {
-    return 'Mark $status';
-  }
-
-  @override
-  String get adminLoadError =>
-      'Could not load orders. Admin account and backend running?';
-
-  @override
-  String get statusChangeError => 'Could not change the status.';
-
-  @override
-  String orderTotalLine(String total, String method, String payment) {
-    return 'Total $total ($method, $payment)';
-  }
-
-  @override
-  String fromStore(String store) {
-    return 'from: $store';
-  }
-
-  @override
-  String customerOrdersLine(String orders, String cancelled, String spent) {
-    return '$orders orders ($cancelled cancelled) | spent $spent';
-  }
-
-  @override
-  String storesLabel(String stores) {
-    return 'Stores: $stores';
-  }
-
-  @override
-  String lastOrderLabel(String number) {
-    return 'Last order: $number';
-  }
-
-  @override
-  String payStore(String cost, String customers, String margin) {
-    return 'Pay store $cost | customers $customers | margin $margin';
-  }
-
-  @override
-  String get adminMenuOrders => 'Admin: Orders';
+  String get fieldName => 'Name';
 
   @override
   String get yourCart => 'Your Cart';
@@ -136,13 +58,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkout => 'Checkout';
 
   @override
+  String get pickSizeFirst => 'Pick a size first';
+
+  @override
+  String sizeLabel(String size) {
+    return 'Size: $size';
+  }
+
+  @override
   String get checkoutFailed => 'Checkout failed. Is the backend running?';
 
   @override
   String get codNote => 'Cash on delivery. You pay when the order arrives.';
-
-  @override
-  String get fieldName => 'Name';
 
   @override
   String get fieldPhone => 'Phone';

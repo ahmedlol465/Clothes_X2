@@ -91,6 +91,12 @@ export class CheckoutLineDto {
   @IsNumber()
   @IsPositive()
   qty?: number;
+
+  /** Required when the product has a size list; must be one of them. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  size?: string;
 }
 
 export class CheckoutDto {

@@ -42,6 +42,19 @@ export class OrdersService {
       if ((product as any).inStock === false) {
         throw new BadRequestException(`${product.name} is out of stock.`);
       }
+      const sizeList = Array.isArray((product as any).sizes)
+        ? (product as any).sizes.map((v: unknown) => `${v}`)
+        : [];
+      let size: string | null = null;
+      if (sizeList.length) {
+        const asked = `${line?.size ?? ''}`.trim();
+        if (!asked || !sizeList.includes(asked)) {
+          throw new BadRequestException(
+            `Pick a size for ${product.name} (${sizeList.join(', ')}).`,
+          );
+        }
+        size = asked;
+      }
       const storePrice = Number((product as any).price) || 0;
       const price = customerPrice(storePrice);
       currency = `${(product as any).currency || currency}`;
@@ -50,6 +63,7 @@ export class OrdersService {
         shoppingItemId: product.id,
         name: product.name,
         qty,
+        size,
         price,
         storePrice,
         markupPercent: SHOP_MARKUP_PERCENT,
