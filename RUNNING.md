@@ -221,3 +221,18 @@ their keys and a public URL are set in `backend/.env` (see the payment block in
 ## Optional: database in Docker
 
 `docker compose up -d db` starts MariaDB with the defaults `backend/.env` expects.
+
+## Admin dashboard (React)
+
+The admin UI is a separate frontend in `admin/` (the customer app no longer
+contains it). With the backend running:
+
+```bash
+cd admin
+npm install
+npm run dev    # http://localhost:5173
+```
+
+Sign in with an admin account. The API base defaults to
+`http://localhost:3002/api` (override with `VITE_API_BASE_URL`, see
+`admin/.env.example`). Details: `admin/README.md`.
