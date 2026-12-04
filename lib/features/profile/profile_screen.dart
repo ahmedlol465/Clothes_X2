@@ -14,8 +14,6 @@ import '../../data/app_state.dart';
 import '../../data/controllers/account_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/locale_controller.dart';
-import '../admin/admin_orders_screen.dart';
-import '../admin/admin_products_screen.dart';
 import 'profile_settings_screens.dart';
 import 'widgets.dart';
 
@@ -90,24 +88,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: Insets.md),
               entry('My Style Profile', _openStyleProfile),
               entry(AppLocalizations.of(context).language, _chooseLanguage),
-              if (widget._accountController.profile?.isAdmin ?? false)
-                entry(
-                  AppLocalizations.of(context).adminMenuOrders,
-                  () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AdminOrdersScreen(),
-                    ),
-                  ),
-                ),
-              if (widget._accountController.profile?.isAdmin ?? false)
-                entry(
-                  AppLocalizations.of(context).adminMenuProducts,
-                  () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AdminProductsScreen(),
-                    ),
-                  ),
-                ),
               entry(
                 'AI Stylist Settings',
                 () => Navigator.of(context).push(

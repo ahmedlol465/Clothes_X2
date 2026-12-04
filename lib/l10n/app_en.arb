@@ -4,53 +4,12 @@
   "languageEnglish": "English",
   "languageArabic": "العربية",
   "chooseLanguage": "Choose language",
-  "adminOrdersTitle": "Orders",
-  "statOrders": "Orders",
-  "statNew": "New",
-  "statRevenue": "Revenue",
-  "tabOrders": "Orders",
-  "tabBuyList": "Buy list",
-  "tabCustomers": "Customers",
-  "filterAll": "All",
   "statusNew": "New",
   "statusConfirmed": "Confirmed",
   "statusShipped": "Shipped",
   "statusDelivered": "Delivered",
   "statusCancelled": "Cancelled",
-  "noOrdersYet": "No orders yet.",
-  "noCustomersYet": "No customers yet.",
-  "nothingToBuy": "Nothing to buy: no new or confirmed orders.",
-  "cancelOrder": "Cancel",
-  "markStatus": "Mark {status}",
-  "adminLoadError": "Could not load orders. Admin account and backend running?",
-  "statusChangeError": "Could not change the status.",
-  "orderTotalLine": "Total {total} ({method}, {payment})",
-  "fromStore": "from: {store}",
-  "customerOrdersLine": "{orders} orders ({cancelled} cancelled) | spent {spent}",
-  "storesLabel": "Stores: {stores}",
-  "lastOrderLabel": "Last order: {number}",
-  "payStore": "Pay store {cost} | customers {customers} | margin {margin}",
-  "adminMenuProducts": "Admin: Products",
-  "addProduct": "Add product",
-  "editProduct": "Edit product",
-  "deleteWord": "Delete",
-  "cancelWord": "Cancel",
-  "saveWord": "Save",
-  "deleteProductConfirm": "Delete this product? This cannot be undone.",
-  "productSaved": "Saved",
   "fieldName": "Name",
-  "fieldCategory": "Category",
-  "fieldPrice": "Price (EGP)",
-  "fieldOriginalPrice": "Original price (optional)",
-  "fieldImageUrl": "Image URL (optional)",
-  "fieldStore": "Store",
-  "fieldColor": "Color (optional)",
-  "fieldSizes": "Sizes, comma separated (optional)",
-  "fieldReason": "Why recommended (optional)",
-  "inStockLabel": "In stock",
-  "searchProducts": "Search products",
-  "noProducts": "No products yet",
-  "adminMenuOrders": "Admin: Orders",
   "yourCart": "Your Cart",
   "cartEmpty": "Your cart is empty. Add pieces from the picks below.",
   "total": "Total",
@@ -68,7 +27,6 @@
   },
   "checkoutFailed": "Checkout failed. Is the backend running?",
   "codNote": "Cash on delivery. You pay when the order arrives.",
-  "fieldName": "Name",
   "fieldPhone": "Phone",
   "fieldAddress": "Delivery address",
   "fieldCity": "City",
@@ -78,73 +36,6 @@
   "itemsCount": "{count, plural, =1{1 item} other{{count} items}}",
   "orderCodLine": "Order {id} - pay cash on delivery",
   "done": "Done",
-  "@markStatus": {
-    "placeholders": {
-      "status": {
-        "type": "String"
-      }
-    }
-  },
-  "@orderTotalLine": {
-    "placeholders": {
-      "total": {
-        "type": "String"
-      },
-      "method": {
-        "type": "String"
-      },
-      "payment": {
-        "type": "String"
-      }
-    }
-  },
-  "@fromStore": {
-    "placeholders": {
-      "store": {
-        "type": "String"
-      }
-    }
-  },
-  "@customerOrdersLine": {
-    "placeholders": {
-      "orders": {
-        "type": "String"
-      },
-      "cancelled": {
-        "type": "String"
-      },
-      "spent": {
-        "type": "String"
-      }
-    }
-  },
-  "@storesLabel": {
-    "placeholders": {
-      "stores": {
-        "type": "String"
-      }
-    }
-  },
-  "@lastOrderLabel": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "@payStore": {
-    "placeholders": {
-      "cost": {
-        "type": "String"
-      },
-      "customers": {
-        "type": "String"
-      },
-      "margin": {
-        "type": "String"
-      }
-    }
-  },
   "@itemsCount": {
     "placeholders": {
       "count": {

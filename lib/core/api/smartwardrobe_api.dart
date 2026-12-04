@@ -485,45 +485,6 @@ class SmartWardrobeApi {
   Future<Map<String, dynamic>> shopOrders() async =>
       Map<String, dynamic>.from(await _client.get('/shop/orders'));
 
-  // ------------------------------------------------------ Admin orders
-  Future<Map<String, dynamic>> adminOrders({String? status, String? store}) async =>
-      Map<String, dynamic>.from(await _client.get('/admin/orders', {
-        if (status != null && status.isNotEmpty) 'status': status,
-        if (store != null && store.isNotEmpty) 'store': store,
-      }));
-
-  Future<Map<String, dynamic>> adminOrderStats() async =>
-      Map<String, dynamic>.from(await _client.get('/admin/orders/stats'));
-
-  Future<Map<String, dynamic>> adminCustomers() async =>
-      Map<String, dynamic>.from(await _client.get('/admin/customers'));
-
-  Future<Map<String, dynamic>> adminBuyList() async =>
-      Map<String, dynamic>.from(await _client.get('/admin/orders/buy-list'));
-
-  /// Admin: catalog products (paginated, optional q/store/category filters).
-  Future<Map<String, dynamic>> adminProducts(
-      {String? q, String? store, String? category, int? offset}) async =>
-      Map<String, dynamic>.from(await _client.get('/admin/products', {
-        if (q != null && q.isNotEmpty) 'q': q,
-        if (store != null && store.isNotEmpty) 'store': store,
-        if (category != null && category.isNotEmpty) 'category': category,
-        if (offset != null) 'offset': '$offset',
-      }));
-
-  Future<Map<String, dynamic>> adminCreateProduct(Map<String, dynamic> body) async =>
-      Map<String, dynamic>.from(await _client.post('/admin/products', body));
-
-  Future<Map<String, dynamic>> adminUpdateProduct(String id, Map<String, dynamic> body) async =>
-      Map<String, dynamic>.from(await _client.patch('/admin/products/$id', body));
-
-  Future<Map<String, dynamic>> adminDeleteProduct(String id) async =>
-      Map<String, dynamic>.from(await _client.delete('/admin/products/$id'));
-
-  Future<Map<String, dynamic>> adminSetOrderStatus(String id, String status) async =>
-      Map<String, dynamic>.from(
-          await _client.patch('/admin/orders/$id/status', {'status': status}));
-
   /// Budget outfit builder (`POST /shop/outfit-builder`): the server picks
   /// the best-value in-stock set that fits [budget].
   Future<Map<String, dynamic>> buildOutfitWithinBudget(
