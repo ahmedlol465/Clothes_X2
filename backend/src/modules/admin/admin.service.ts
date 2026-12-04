@@ -9,7 +9,9 @@ import { Outfit } from '../../database/entities/outfit.entity';
 import { CalendarEvent } from '../../database/entities/planner.entity';
 import { OutfitFeedback } from '../../database/entities/outfit.entity';
 import { AIUsage } from '../../database/entities/ai.entity';
-import { ShopOrder } from '../../database/entities/shopping.entity';
+import { ShopOrder, ShoppingItem } from '../../database/entities/shopping.entity';
+import { pageParams } from '../shop/pricing';
+import { AdminProductDto, UpdateAdminProductDto } from './dto/product.dto';
 import { buyList, canMove, customerList, isSettled, ORDER_STATUSES } from './orders-summary';
 
 const groupBy = (rows: any[], key: string) => {
@@ -40,6 +42,8 @@ export class AdminService {
     private readonly usageRepo: Repository<AIUsage>,
     @InjectRepository(ShopOrder)
     private readonly orderRepo: Repository<ShopOrder>,
+    @InjectRepository(ShoppingItem)
+    private readonly productRepo: Repository<ShoppingItem>,
   ) {}
 
   private orderView(o: ShopOrder, userNames: Record<string, string> = {}) {
@@ -136,6 +140,55 @@ export class AdminService {
       revenue: Math.round(revenue * 100) / 100,
       perStore: buyList(all).map(({ lines, ...rest }) => rest),
     };
+  }
+
+  /** Catalog products for the admin dashboard, newest first, with filters. */
+  async products(query: Record<string, any>) {
+    const qb = this.productRepo
+      .createQueryBuilder('p')
+      .orderBy('p.createdAt', 'DESC');
+    const q = `${query?.q ?? ''}`.trim();
+    const store = `${query?.store ?? ''}`.trim();
+    const category = `${query?.category ?? ''}`.trim();
+    if (q) qb.andWhere('p.name LIKE :q', { q: `%${q}%` });
+    if (store) qb.andWhere('p.store = :store', { store });
+    if (category) qb.andWhere('p.category = :category', { category });
+    const { limit, offset } = pageParams(query);
+    const [rows, total] = await qb.skip(offset).take(limit).getManyAndCount();
+    return { products: rows, total, offset, limit };
+  }
+
+  /** Create a catalog product. source: "admin" marks hand-added rows. */
+  async createProduct(dto: AdminProductDto) {
+    const product = await this.productRepo.save(
+      this.productRepo.create({
+        ...dto,
+        price: Number(dto.price),
+        source: 'admin',
+        inStock: dto.inStock ?? true,
+        compatibilityScore: dto.compatibilityScore ?? 0.8,
+      }),
+    );
+    return { product };
+  }
+
+  /** Edit any subset of a product's fields. */
+  async updateProduct(id: string, dto: UpdateAdminProductDto) {
+    const product = await this.productRepo.findOne({ where: { id } });
+    if (!product) throw new NotFoundException('Product not found.');
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined) (product as any)[key] = value;
+    }
+    await this.productRepo.save(product);
+    return { product };
+  }
+
+  /** Remove a product from the catalog. Existing orders keep their snapshots. */
+  async deleteProduct(id: string) {
+    const product = await this.productRepo.findOne({ where: { id } });
+    if (!product) throw new NotFoundException('Product not found.');
+    await this.productRepo.remove(product);
+    return { deleted: true, id };
   }
 
   async dashboard() {

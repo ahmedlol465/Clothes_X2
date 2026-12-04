@@ -7,6 +7,7 @@ import {
   Outfit,
   OutfitFeedback,
   ShopOrder,
+  ShoppingItem,
   User,
   WardrobeItem,
 } from '../../database/entities';
@@ -23,6 +24,7 @@ import { AdminService } from './admin.service';
       OutfitFeedback,
       AIUsage,
       ShopOrder,
+      ShoppingItem,
     ]),
   ],
   controllers: [AdminController],
