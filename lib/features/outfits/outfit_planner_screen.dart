@@ -30,7 +30,8 @@ class OutfitPlannerScreen extends StatefulWidget {
 }
 
 class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
-  int _selected = 2;
+  // Default to today's column (Monday = 0).
+  int _selected = DateTime.now().weekday - 1;
 
   @override
   void initState() {
@@ -56,6 +57,33 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
       listenable: widget._plannerController,
       builder: (context, _) {
         final week = _week;
+        // The first build runs while loadWeek() is still in flight; an empty
+        // week makes clamp(0, -1) throw "Invalid argument(s): 0". Show a
+        // loading state instead of crashing the whole tab.
+        if (week.isEmpty) {
+          return const SwScreen(
+            child: Column(
+              children: [
+                SwAppBar(
+                  title: 'Outfit Planner',
+                  subtitle: 'Schedule your style for the week',
+                ),
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: Insets.md),
+                        Text('Planning your week…'),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         final selected = _selected.clamp(0, week.length - 1);
         return SwScreen(
           scroll: true,
@@ -63,31 +91,10 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Insets.gutter,
-                  Insets.sm,
-                  Insets.gutter,
-                  0,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Outfit Planner', style: AppText.h1),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Schedule your style for the week',
-                            style: AppText.caption,
-                          ),
-                        ],
-                      ),
-                    ),
-                    SwIconButton(icon: SwIconButtonKind.filter),
-                  ],
-                ),
+              SwAppBar(
+                title: 'Outfit Planner',
+                subtitle: 'Schedule your style for the week',
+                trailing: SwIconButton(icon: SwIconButtonKind.filter),
               ),
               const SizedBox(height: Insets.lg),
               _WeekStrip(

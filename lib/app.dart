@@ -1,6 +1,7 @@
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_controller.dart';
 import 'package:flutter/material.dart';
+import 'core/widgets/aurora_backdrop.dart';
 import 'package:flutter/services.dart';
 
 import 'features/auth/login_screen.dart';
@@ -98,9 +99,15 @@ Route<dynamic>? resolveAppRoute(RouteSettings settings) {
     case Routes.itemDetail:
       final args = settings.arguments as ClothingItem?;
       if (args == null) return null;
-      return MaterialPageRoute(
+      return PageRouteBuilder<void>(
         settings: settings,
-        builder: (_) => ItemDetailScreen(item: args),
+        transitionDuration: const Duration(milliseconds: 520),
+        reverseTransitionDuration: const Duration(milliseconds: 420),
+        pageBuilder: (_, _, _) => ItemDetailScreen(item: args),
+        transitionsBuilder: (ctx, anim, sec, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: anim, curve: const Interval(0, 0.25)),
+          child: AuroraBackdrop(child: child),
+        ),
       );
     case Routes.analyzing:
       final args = settings.arguments as Map<String, dynamic>?;
@@ -172,16 +179,16 @@ class _SmartWardrobeAppState extends State<SmartWardrobeApp> {
 routes: appRouteTable,
       onGenerateRoute: (settings) => resolveAppRoute(settings) ?? _errorRoute(),
       builder: (context, child) {
-        return AnnotatedRegion<SystemUiOverlayStyle>(
+        return AuroraBackdrop(child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: const SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-            systemNavigationBarColor: AppColors.background,
-            systemNavigationBarIconBrightness: Brightness.dark,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+            systemNavigationBarColor: AppColors.base,
+            systemNavigationBarIconBrightness: Brightness.light,
           ),
           child: child ?? const SizedBox.shrink(),
-        );
+        ));
       },
     );
   }

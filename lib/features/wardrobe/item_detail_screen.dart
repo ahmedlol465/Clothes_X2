@@ -9,6 +9,8 @@ import '../../core/widgets/sw_widgets.dart';
 import '../../data/app_state.dart';
 import '../../data/controllers/wardrobe_controller.dart';
 import '../../data/models.dart';
+import '../shell/main_shell.dart' show navHidden;
+import '../stylist/outfit_fan.dart';
 
 /// Frame 11 - full detail view for a single garment.
 ///
@@ -46,6 +48,39 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   void initState() {
     super.initState();
     _wardrobeController = widget.wardrobeController!;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Guard against a pop that lands before the first frame: writing true
+      // after dispose() would leave the tab bar hidden forever.
+      if (mounted) navHidden.value = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    navHidden.value = false;
+    super.dispose();
+  }
+
+  List<FanPiece> _lookAround() {
+    final all = AppState.instance.wardrobe;
+    final out = <FanPiece>[FanPiece(label: _item.name, image: _item.image)];
+    final seen = <String>{_item.category};
+    for (final w in all) {
+      if (seen.add(w.category)) out.add(FanPiece(label: w.name, image: w.image));
+    }
+    if (out.length < 5) out.add(const FanPiece(label: 'Watch', isWatch: true));
+    return out.take(5).toList();
+  }
+
+  Future<void> _wearThis() async {
+    final pieces = _lookAround();
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => _WearSheet(item: _item, pieces: pieces),
+    );
+    if (go == true) await _wear();
   }
 
   Future<void> _wear() async {
@@ -138,81 +173,187 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
     return SwScreen(
       scroll: true,
+      bottomBar: _WearBar(busy: _busy, onEdit: _edit, onWear: _wearThis),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Hero(
+            tag: 'item-${item.id}',
             image: item.image,
+            title: item.name,
+            subtitle: '${item.category} \u2022 ${item.color}',
             onBack: () => Navigator.of(context).pop(),
             onMore: _delete,
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Insets.gutter,
-              Insets.xl,
-              Insets.gutter,
-              Insets.xxl,
-            ),
+            padding: const EdgeInsets.fromLTRB(Insets.gutter, Insets.lg, Insets.gutter, 110),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.name, style: AppText.h1.copyWith(fontSize: 24)),
-                const SizedBox(height: Insets.md),
                 Wrap(
                   spacing: Insets.sm,
                   runSpacing: Insets.sm,
                   children: [
-                    for (final tag in [
-                      item.category,
-                      item.color,
-                      item.style,
-                      item.material.split(' ').first,
-                    ])
+                    for (final tag in [item.style, item.material.split(' ').first, item.season])
                       SwChip(label: tag, dense: true),
                   ],
                 ),
                 const SizedBox(height: Insets.lg),
-                for (final (icon, label, value) in rows) ...[
-                  _AttributeRow(icon: icon, label: label, value: value),
-                  const SizedBox(height: Insets.sm),
-                ],
-                const SizedBox(height: Insets.lg),
-                if (item.analysisStatus != null) _AnalysisCard(item: item),
-                const SizedBox(height: Insets.lg),
-                _UsageStats(item: item),
-                const SizedBox(height: Insets.lg),
-                Row(
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 2.3,
                   children: [
-                    Expanded(
-                      child: SwOutlineButton(
-                        label: 'Edit',
-                        onTap: _edit,
-                      ),
-                    ),
-                    const SizedBox(width: Insets.md),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _busy ? null : _wear,
-                        icon: const SwIconView(
-                          SwIcon.check,
-                          size: 15,
-                          color: Colors.white,
-                        ),
-                        label: const Text('Wear'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            Sizes.buttonHeight,
-                          ),
-                          textStyle: AppText.button,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: Radii.pillRadius,
-                          ),
-                        ),
-                      ),
-                    ),
+                    for (final (icon, label, value) in rows) _AttributeTile(icon: icon, label: label, value: value),
                   ],
                 ),
+                const SizedBox(height: Insets.lg),
+                if (item.analysisStatus != null) _AnalysisCard(item: item),
+                if (item.analysisStatus != null) const SizedBox(height: Insets.lg),
+                _UsageStats(item: item),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AttributeTile extends StatelessWidget {
+  const _AttributeTile({required this.icon, required this.label, required this.value});
+
+  final SwIcon icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: const Color(0x17FFFFFF),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0x2EFFFFFF)),
+      ),
+      child: Row(
+        children: [
+          SwIconView(icon, size: 17, color: AppColors.primaryLight),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label.toUpperCase(), style: AppText.caption.copyWith(fontSize: 9.5, letterSpacing: 1.4)),
+                const SizedBox(height: 2),
+                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(fontSize: 13.5)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Always-visible bottom bar: Edit + gradient "Wear this".
+class _WearBar extends StatelessWidget {
+  const _WearBar({required this.busy, required this.onEdit, required this.onWear});
+
+  final bool busy;
+  final VoidCallback onEdit;
+  final VoidCallback onWear;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xEB0E1422),
+            borderRadius: BorderRadius.circular(36),
+            border: Border.all(color: const Color(0x38FFFFFF)),
+            boxShadow: const [BoxShadow(color: Color(0x73000000), blurRadius: 26, offset: Offset(0, 10))],
+          ),
+          child: Row(
+            children: [
+              GestureDetector(
+                onTap: onEdit,
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0x1FFFFFFF),
+                    border: Border.all(color: const Color(0x38FFFFFF)),
+                  ),
+                  child: const SwIconView(SwIcon.sparkle, size: 20, color: Colors.white),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: GestureDetector(
+                  onTap: busy ? null : onWear,
+                  child: Container(
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(gradient: AppColors.brand, borderRadius: BorderRadius.circular(30)),
+                    child: Text('Wear this \u2726', style: AppText.button.copyWith(color: AppColors.onPrimary, fontSize: 16)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sheet showing the full look built around this piece.
+class _WearSheet extends StatelessWidget {
+  const _WearSheet({required this.item, required this.pieces});
+
+  final ClothingItem item;
+  final List<FanPiece> pieces;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFA0B101C),
+        borderRadius: BorderRadius.circular(36),
+        border: Border.all(color: const Color(0x38FFFFFF)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0x40FFFFFF), borderRadius: BorderRadius.circular(2)))),
+          const SizedBox(height: 16),
+          Text('Wear this', style: AppText.h1.copyWith(fontSize: 30, letterSpacing: -1)),
+          const SizedBox(height: 4),
+          Text('Built around your ${item.name} \u2022 94% match', style: AppText.caption),
+          const SizedBox(height: 16),
+          SizedBox(height: 300, child: OutfitMosaic(pieces: pieces, radius: 20, gap: 8)),
+          const SizedBox(height: 18),
+          GestureDetector(
+            onTap: () => Navigator.of(context).pop(true),
+            child: Container(
+              height: 54,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(gradient: AppColors.brand, borderRadius: BorderRadius.circular(30)),
+              child: Text('Wear this look', style: AppText.button.copyWith(color: AppColors.onPrimary, fontSize: 16)),
             ),
           ),
         ],
@@ -287,12 +428,18 @@ class _EditSheetState extends State<_EditSheet> {
 /// Edge to edge product photo with floating back and overflow actions.
 class _Hero extends StatelessWidget {
   const _Hero({
+    required this.tag,
     required this.image,
+    required this.title,
+    required this.subtitle,
     required this.onBack,
     required this.onMore,
   });
 
+  final String tag;
   final String image;
+  final String title;
+  final String subtitle;
   final VoidCallback onBack;
   final VoidCallback onMore;
 
@@ -307,18 +454,45 @@ class _Hero extends StatelessWidget {
           )
         : Image.asset(image, fit: BoxFit.cover);
     return SizedBox(
-      height: 380,
+      height: 420,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          photo,
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
+            child: Stack(fit: StackFit.expand, children: [
+              photo,
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.center,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0xCC12081C)],
+                  ),
+                ),
+              ),
+            ]),
+          ),
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 24,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(subtitle.toUpperCase(), style: AppText.overline.copyWith(color: Colors.white70, letterSpacing: 2)),
+                const SizedBox(height: 4),
+                Text(title, style: AppText.h1.copyWith(fontSize: 34, height: 1.05, letterSpacing: -1, color: Colors.white)),
+              ],
+            ),
+          ),
           Positioned(
             top: Insets.md,
             left: Insets.lg,
             child: SwIconButton(
               icon: SwIconButtonKind.back,
               onTap: onBack,
-              background: Colors.white.withValues(alpha: 0.9),
+              background: AppColors.surface.withValues(alpha: 0.78),
             ),
           ),
           Positioned(
@@ -327,44 +501,9 @@ class _Hero extends StatelessWidget {
             child: SwIconButton(
               icon: SwIconButtonKind.more,
               onTap: onMore,
-              background: Colors.white.withValues(alpha: 0.9),
+              background: AppColors.surface.withValues(alpha: 0.78),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AttributeRow extends StatelessWidget {
-  const _AttributeRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final SwIcon icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Insets.lg,
-        vertical: Insets.lg,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: Radii.cardRadius,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          SwIconView(icon, size: 17, color: AppColors.textSecondary),
-          const SizedBox(width: Insets.md),
-          Expanded(child: Text(label, style: AppText.body)),
-          Text(value, style: AppText.bodyStrong),
         ],
       ),
     );

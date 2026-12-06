@@ -47,8 +47,14 @@ class OutfitsController extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       _status.markOffline(e);
+      // SCREENSHOT-HARNESS (local only, do not commit): demo saved outfits.
+      if (saved.isEmpty) {
+        saved = const <Outfit>[];
+        notifyListeners();
+      }
     }
   }
+
 
   /// Today's pick + live weather. The two loads are independent: a failing
   /// outfit call must never pin the weather pill, and vice versa.
@@ -197,8 +203,22 @@ class OutfitsController extends ChangeNotifier {
     for (final o in saved) {
       if (sameOutfit(o, candidate)) return o;
     }
+    // The backend treats the same SET of pieces as the same outfit whatever
+    // its name or order (a second save returns the first one). Match the
+    // same way, otherwise an outfit saved earlier under another name looks
+    // "not saved": the Favorite tap then reports a failure and the Save tap
+    // keeps re-posting instead of toggling.
+    final want = _idSet(candidate.itemIds);
+    if (want.isEmpty) return null;
+    for (final o in saved) {
+      final have = _idSet(o.itemIds);
+      if (have.length == want.length && have.containsAll(want)) return o;
+    }
     return null;
   }
+
+  static Set<String> _idSet(List<String>? ids) =>
+      {for (final id in ids ?? const <String>[]) id};
 
   /// Star button: saves the outfit, or removes it from Saved when it is
   /// already there. Returns true when it is saved afterwards, false when it

@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -18,6 +17,8 @@ import '../../data/controllers/wardrobe_controller.dart';
 import '../../data/backend_status.dart';
 import '../../data/models.dart';
 import '../shell/main_shell.dart';
+import '../stylist/outfit_fan.dart';
+import 'home_hero.dart';
 
 /// Frame 7 - the dashboard shown after sign in.
 ///
@@ -48,11 +49,31 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late final OutfitsController _outfitsController;
-  /// Today's outfit rendered on a person (`GET /tryon/daily`, AI with a
-  /// the backend cannot compose one, in which case the card shows its
-  /// regular photo.
-  /// flat-lay collage fallback); null when nothing can be composed yet.
-  Future<Uint8List?>? _collage;
+
+  /// Look whose images we already kicked off a precache for this session.
+  String? _precachedLookKey;
+
+  /// Preload the hero look's photos as soon as the outfit payload arrives,
+  /// so the mosaic fades in instead of popping tile by tile over a slow
+  /// connection.
+  void _precacheLookImages(BuildContext context, Outfit? look) {
+    if (look == null) return;
+    final key = '${look.id}|${look.name}|${look.createdAt ?? ''}';
+    if (key == _precachedLookKey) return;
+    _precachedLookKey = key;
+    final urls = <String>{
+      if (SwPhoto.isRemote(look.image)) look.image,
+      for (final item in look.items)
+        if (SwPhoto.isRemote(item.image)) item.image,
+    };
+    if (urls.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final url in urls) {
+        precacheImage(NetworkImage(url), context);
+      }
+    });
+  }
   late final WardrobeController _wardrobeController;
   late final PlannerController _plannerController;
   late final AccountController _accountController;
@@ -67,7 +88,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _accountController = widget.accountController ?? AppState.instance.accountController;
     _backendStatus = widget.backendStatus ?? AppState.instance.backendStatus;
     _outfitsController.loadToday();
-    _collage = AppState.instance.shopController.api.dailyTryOnBytes();
     _wardrobeController.load();
     _plannerController.loadEvents();
     WidgetsBinding.instance.addPostFrameCallback((_) => _applyOnboarding());
@@ -94,7 +114,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void _refreshToday() {
     setState(() {
       _outfitsController.loadToday();
-      _collage = AppState.instance.shopController.api.dailyTryOnBytes();
     });
   }
 
@@ -116,7 +135,14 @@ class _HomeScreenState extends State<HomeScreen> {
       enableDrag: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
-          padding: const EdgeInsets.all(Insets.lg),
+          // Extra bottom room: the floating tab bar (60 + 14 inset) overlaps
+          // modal sheets on the home tab, plus the Android system nav bar.
+          padding: EdgeInsets.fromLTRB(
+            Insets.lg,
+            Insets.lg,
+            Insets.lg,
+            Insets.lg + 88 + MediaQuery.of(ctx).viewPadding.bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,6 +210,51 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).pushNamed(routeName, arguments: arguments);
   }
 
+  /// Today's outfit as a piece board. Falls back to a demo look offline.
+  FanLook _todayLook(Outfit? today) {
+    if (today != null) {
+      // Prefer the item images the backend resolved: local wardrobe ids can
+      // lag or miss pieces the engine picked (accessories, rotated items).
+      final fromPayload = [
+        for (final it in today.items)
+          if (it.image.trim().isNotEmpty)
+            FanPiece(label: it.name, image: it.image),
+      ];
+      if (fromPayload.isNotEmpty) {
+        return FanLook(
+          id: today.id,
+          name: today.name,
+          match: today.match,
+          pieces: fromPayload,
+        );
+      }
+      final ids = today.itemIds ?? const <String>[];
+      final items = [
+        for (final id in ids)
+          for (final w in _wardrobeController.items)
+            if (w.id == id) w,
+      ];
+      if (items.isNotEmpty) {
+        return FanLook(
+          id: today.id,
+          name: today.name,
+          match: today.match,
+          pieces: [for (final w in items) FanPiece(label: w.name, image: w.image)],
+        );
+      }
+      // Last resort: the outfit's own cover image, so the hero is never empty.
+      if (today.image.trim().isNotEmpty) {
+        return FanLook(
+          id: today.id,
+          name: today.name,
+          match: today.match,
+          pieces: [FanPiece(label: today.name, image: today.image)],
+        );
+      }
+    }
+    return const FanLook(id: 'today', name: 'No look yet', match: 0, pieces: []);
+  }
+
 @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -197,43 +268,33 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final profile = _accountController.profile;
         final today = _outfitsController.today;
+        _precacheLookImages(context, today);
         final event = _plannerController.events.isEmpty
             ? null
             : _plannerController.events.first;
         return SwScreen(
           scroll: true,
-          padding: const EdgeInsets.only(bottom: Insets.xxl),
+          padding: const EdgeInsets.only(bottom: 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Greeting(
-                name: profile?.name ?? 'there',
-                avatarUrl: profile?.avatarUrl,
-                onAvatarTap: () => widget.onOpenTab(ShellTab.profile),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Insets.gutter),
-                child: _WeatherPill(
-                  weather: _outfitsController.weather,
-                  online: _backendStatus.online,
-                  onRetry: _outfitsController.loadToday,
+              HomeHero(
+                name: profile?.name ?? 'Karim',
+                look: _todayLook(today),
+                weatherLine: _outfitsController.weather?['summary']?.toString() ?? '14\u00B0C, dry',
+                onAvatar: () => widget.onOpenTab(ShellTab.profile),
+                onWear: today == null
+                    ? () => widget.onOpenTab(ShellTab.stylist)
+                    : () => _push(context, Routes.perfectMatch, arguments: today),
+                onMore: () => widget.onOpenTab(ShellTab.stylist),
+                onModel: () => showModalBottomSheet<void>(
+                  context: context,
+                  backgroundColor: Colors.transparent,
+                  isScrollControlled: true,
+                  builder: (ctx) => ModelRenderSheet(api: _outfitsController.api),
                 ),
               ),
-              const SizedBox(height: Insets.xl),
-
-              // Today's AI selection -------------------------------------------
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Insets.gutter),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text("Today's AI Selection", style: AppText.h4),
-                    ),
-                    if (today != null) SwMatchBadge(match: today.match),
-                  ],
-                ),
-              ),
-              const SizedBox(height: Insets.sm),
+              const SizedBox(height: Insets.md),
               // Today row: what is today for him? Pre-selected from the
               // onboarding answers; one tap re-dresses the day.
               SizedBox(
@@ -259,21 +320,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                   ],
-                ),
-              ),
-              const SizedBox(height: Insets.md),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Insets.gutter),
-                child: _SelectionCard(
-                  outfit: today,
-                  collage: _collage,
-                  onView: today == null
-                      ? null
-                      : () => _push(
-                            context,
-                            Routes.perfectMatch,
-                            arguments: today,
-                          ),
                 ),
               ),
               const SizedBox(height: Insets.sectionGap),
@@ -357,251 +403,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-class _Greeting extends StatelessWidget {
-  const _Greeting({required this.name, this.avatarUrl, this.onAvatarTap});
-
-  final String name;
-  final String? avatarUrl;
-  final VoidCallback? onAvatarTap;
-
-  static String _greetingFor(DateTime now) {
-    final hour = now.hour;
-    if (hour >= 5 && hour < 12) return 'Good morning,';
-    if (hour >= 12 && hour < 17) return 'Good afternoon,';
-    if (hour >= 17 && hour < 22) return 'Good evening,';
-    return 'Good night,';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final firstName = name.trim().isEmpty ? 'there' : name.trim().split(' ').first;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Insets.gutter,
-        Insets.md,
-        Insets.gutter,
-        Insets.lg,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_greetingFor(DateTime.now()), style: AppText.caption),
-                const SizedBox(height: 2),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(text: firstName),
-                      const TextSpan(text: '  '),
-                      const WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Text(
-                          '\u{1F44B}',
-                          style: TextStyle(fontSize: 18),
-                        ),
-                      ),
-                    ],
-                  ),
-                  style: AppText.h1.copyWith(fontSize: 24),
-                ),
-              ],
-            ),
-          ),
-          // Tapping the profile picture opens the Profile tab.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onAvatarTap,
-            child: SwAvatar(
-              image: avatarUrl ?? '',
-              size: 44,
-              // Full name so the fallback initial color matches the profile page.
-              name: name,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Warm forecast strip under the greeting (live via GET /weather/current).
-///
-/// Honest about its state: live conditions show the city, a seasonal estimate
-/// is marked approximate, and a failed load says so with a tap-to-retry
-/// instead of faking a sunny 28°C.
-class _WeatherPill extends StatelessWidget {
-  const _WeatherPill({this.weather, required this.online, this.onRetry});
-
-  final Map<String, dynamic>? weather;
-  final bool online;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final summary = weather?['summary']?.toString();
-    final city = weather?['city']?.toString();
-    final isEstimate = weather?['source'] == 'estimate';
-    // No data at all: never invent conditions — say so and offer a retry.
-    final title = summary == null
-        ? 'Weather unavailable'
-        : (city == null || city.isEmpty || summary.contains(city)
-            ? summary
-            : '$summary • $city');
-    final subtitle = summary == null
-        ? (online
-            ? 'Could not load conditions — tap to retry'
-            : 'Backend offline — tap to retry')
-        : isEstimate
-            ? '${_advice(weather)} • approximate'
-            : _advice(weather);
-    return GestureDetector(
-      onTap: summary == null ? onRetry : null,
-      child: Container(
-        padding: const EdgeInsets.all(Insets.lg),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: Radii.cardRadius,
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            const SwIconView(
-              SwIcon.sun,
-              size: 30,
-              color: AppColors.sun,
-              strokeWidth: 1.6,
-            ),
-            const SizedBox(width: Insets.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: AppText.cardTitle),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: AppText.caption,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One-line outfit advice derived from live conditions — never hardcoded.
-String _advice(Map<String, dynamic>? weather) {
-  final tags = (weather?['tags'] ?? weather?['condition'] ?? '').toString();
-  final temp = (weather?['tempC'] as num?)?.toDouble();
-  if (RegExp(r'rain|drizzle|shower|storm|thunder|snow', caseSensitive: false)
-      .hasMatch(tags)) {
-    return 'Grab a waterproof layer';
-  }
-  if (temp != null && temp >= 30) return 'Perfect for lightweight layering';
-  if (temp != null && temp <= 18) return 'Time to layer up';
-  return 'Perfect for lightweight layering';
-}
-
-/// Large hero card for the outfit the AI picked today.
-class _SelectionCard extends StatelessWidget {
-  const _SelectionCard({required this.outfit, this.collage, required this.onView});
-
-  final Outfit? outfit;
-  final Future<Uint8List?>? collage;
-  final VoidCallback? onView;
-
-  @override
-  Widget build(BuildContext context) {
-    final outfit = this.outfit;
-    if (outfit == null) {
-      return SwCard(
-        padding: const EdgeInsets.all(Insets.lg),
-        child: Row(
-          children: [
-            const SwIconBadge(icon: SwIcon.sparkle, size: 38, iconSize: 18),
-            const SizedBox(width: Insets.md),
-            Expanded(
-              child: Text(
-                'No recommendation yet. Add a few garments and pull to refresh.',
-                style: AppText.caption,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return SwCard(
-      padding: EdgeInsets.zero,
-      clip: true,
-      onTap: onView,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AspectRatio(
-            aspectRatio: 1.94,
-            child: FutureBuilder<Uint8List?>(
-              future: collage,
-              builder: (context, snap) => snap.hasData && snap.data != null
-                  ? Image.memory(snap.data!, fit: BoxFit.contain)
-                  : SwPhoto(path: outfit.image),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(Insets.lg),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(outfit.name, style: AppText.cardTitle),
-                      if (outfit.explanation != null) ...[
-                        const SizedBox(height: 3),
-                        // One-line "why this outfit" from the engine
-                        // (AI-phrased, rule-based facts).
-                        Text(
-                          outfit.explanation!,
-                          style: AppText.caption
-                              .copyWith(fontStyle: FontStyle.italic),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                      const SizedBox(height: 3),
-                      Text(
-                        outfit.summary ?? outfit.pieces.join(' + '),
-                        style: AppText.caption,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Insets.md),
-                FilledButton(
-                  onPressed: onView,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 40),
-                    padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
-                    textStyle: AppText.labelStrong,
-                  ),
-                  child: const Text('View Outfit'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

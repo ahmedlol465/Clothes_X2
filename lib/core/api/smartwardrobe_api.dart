@@ -257,6 +257,7 @@ class SmartWardrobeApi {
     List<Map<String, dynamic>> history = const [],
     String? conversationId,
     String? language,
+    List<String>? currentItemIds,
   }) async =>
       Map<String, dynamic>.from(
         await _client.postAi('/ai/chat', {
@@ -264,6 +265,7 @@ class SmartWardrobeApi {
           'history': history,
           'conversationId': ?conversationId,
           'language': ?language,
+          'currentItemIds': ?currentItemIds,
         }),
       );
 
@@ -275,12 +277,14 @@ class SmartWardrobeApi {
     List<Map<String, dynamic>> history = const [],
     String? conversationId,
     String? language,
+    List<String>? currentItemIds,
   }) =>
       _client.streamPost('/ai/chat/stream', {
         'message': message,
         'history': history,
         'conversationId': ?conversationId,
         'language': ?language,
+        'currentItemIds': ?currentItemIds,
       });
 
   /// Match a photo of an outfit someone else wears against the user's own

@@ -224,6 +224,7 @@ async function seedWardrobe(manager: EntityManager, report: SeedReport): Promise
         material: row.material,
         season: row.season,
         formality: row.formality,
+        gender: 'Unisex',
         timesWorn: row.timesWorn,
         lastWornLabel: row.lastWornLabel,
         confidence: 0.94,
@@ -461,7 +462,35 @@ export class SeedService implements OnApplicationBootstrap {
     const users = this.ds.getRepository(User);
     const count = await users.count();
     if (count > 0) {
-      this.logger.log('Database already has users; demo seed skipped.');
+      // v4.3: existing users no longer means the demo CONTENT exists. A
+      // backend where someone registered directly (no demo seed ever ran)
+      // ends up with an empty store catalog and empty Discover forever —
+      // Karim's Smart Shopping showed "No products here yet." for this
+      // reason. Top up the global, non-user-specific demo content only;
+      // every seeder skips rows whose ids already exist, and no user data
+      // (accounts, wardrobes, outfits, plans) is touched.
+      const report: SeedReport = { created: {}, skipped: {} };
+      await this.ds.transaction(async (manager) => {
+        // Global, non-user content: store catalog + Discover.
+        await seedShopping(manager, report);
+        await seedDiscover(manager, report);
+        // The demo lookbook (demo user + wardrobe + outfits + weekly plan):
+        // without it Saved/History/Favorites have nothing curated to show.
+        // Only when the demo account id exists (seedUser skips when its
+        // email is taken by another id, and the children need that row).
+        await seedUser(manager, report);
+        const demoUser = await manager
+          .getRepository(User)
+          .findOne({ where: { id: DEMO_USER_ID } });
+        if (demoUser) {
+          await seedWardrobe(manager, report);
+          await seedOutfits(manager, report);
+          await seedPlanner(manager, report);
+        }
+      });
+      this.logger.log(
+        `Users exist; demo content top-up: ${JSON.stringify(report.created)}`,
+      );
       return;
     }
 

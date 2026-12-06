@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { aiEngine } from '../../common/legacy/legacy-modules';
 import { StylistContextService } from '../stylist/services/context.service';
+import { withHonestPackingEstimate } from './packing-list-fix';
 import {
   CalendarEvent,
   EventSchedule,
@@ -120,7 +121,21 @@ export class PlannerService {
       (a, b) =>
         WEEKDAYS.indexOf(a.weekday) - WEEKDAYS.indexOf(b.weekday),
     );
-    return { week: ordered };
+    // Dates and the today flag are display facts about THIS week; seeded
+    // rows carry stale demo dates (Mon 25 ... Wed "Today"), so compute them
+    // at read time from the real calendar.
+    const now = new Date();
+    const todayIdx = (now.getDay() + 6) % 7; // Monday = 0
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - todayIdx);
+    return {
+      week: ordered.map((row) => {
+        const idx = Math.max(0, WEEKDAYS.indexOf(row.weekday));
+        const day = new Date(monday);
+        day.setDate(monday.getDate() + idx);
+        return { ...row, date: String(day.getDate()), isToday: idx === todayIdx };
+      }),
+    };
   }
 
   async regenerateWeek(userId: string, body: Record<string, any>) {
@@ -170,9 +185,12 @@ export class PlannerService {
 
   async packingList(userId: string, body: Record<string, any>) {
     const items = await this.userWardrobeLegacyItems(userId);
-    return aiEngine.packingList(items, {
+    // v4.3: the engine's outfitsEstimate zeroes out whenever the wardrobe has
+    // no dresses (dress slot is index 1 without a max-guard). Recompute the
+    // estimate and message honestly without touching the engine.
+    return withHonestPackingEstimate(aiEngine.packingList(items, {
       ...(body || {}),
       styleProfile: await this.contextService.styleProfile(userId),
-    });
+    }));
   }
 }

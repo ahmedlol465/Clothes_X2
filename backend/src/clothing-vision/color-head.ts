@@ -15,6 +15,7 @@ const HEAD_FILE = path.join(__dirname, '..', '..', 'assets', 'vision-head', 'col
 /** Minimum probability before the head overrides the pixel colour. */
 export const COLOR_HEAD_MIN_SHARE = 0.5;
 
+let dimWarned = false;
 let head: { classes: string[]; coef: number[][]; intercept: number[] } | null | undefined;
 
 function load() {
@@ -30,7 +31,15 @@ function load() {
 /** @returns the most likely colour and its probability, or null if unavailable. */
 export function predictColor(vec: ArrayLike<number>): { color: string; share: number } | null {
   const h = load();
-  if (!h || !vec || vec.length !== h.coef[0].length) return null;
+  if (!h || !vec) return null;
+  if (vec.length !== h.coef[0].length) {
+    if (!dimWarned) {
+      dimWarned = true;
+      // eslint-disable-next-line no-console
+      console.warn(`[color-head] skipped: head expects ${h.coef[0].length}-dim embeddings, the model gives ${vec.length}. Use VISION_MODEL=clip or retrain the head.`);
+    }
+    return null;
+  }
   const logits = h.coef.map((row, k) => {
     let s = h.intercept[k];
     for (let i = 0; i < row.length; i += 1) s += row[i] * vec[i];

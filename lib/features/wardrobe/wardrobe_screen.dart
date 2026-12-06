@@ -13,6 +13,8 @@ import '../../data/app_state.dart';
 import '../../data/backend_status.dart';
 import '../../data/controllers/wardrobe_controller.dart';
 import '../../data/models.dart';
+import 'item_detail_screen.dart';
+import '../../core/widgets/aurora_backdrop.dart';
 
 /// Frame 8 - searchable, filterable grid of every catalogued garment.
 ///
@@ -254,8 +256,8 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
   @override
   Widget build(BuildContext context) {
     return SwScreen(
-      bottomBar: _AddClothesBar(onTap: _openAdd),
-      child: ListenableBuilder(
+      child: Stack(children: [
+       Positioned.fill(child: ListenableBuilder(
         listenable: Listenable.merge([
           _wardrobeController,
           _backendStatus,
@@ -274,7 +276,18 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                 ),
                 child: Row(
                   children: [
-                    Expanded(child: Text('My Wardrobe', style: AppText.h1)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${_wardrobeController.items.length} PIECES',
+                              style: AppText.overline.copyWith(letterSpacing: 2.4, color: AppColors.textSecondary)),
+                          const SizedBox(height: 6),
+                          Text('Your pieces',
+                              style: AppText.h1.copyWith(fontSize: 40, height: 1.0, letterSpacing: -1.4)),
+                        ],
+                      ),
+                    ),
                     SwIconButton(
                       icon: SwIconButtonKind.filter,
                       onTap: () => _openFilterSheet(rawItems),
@@ -311,33 +324,31 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                         : RefreshIndicator(
                             color: AppColors.primary,
                             onRefresh: () async => _reload(),
-                            child: GridView.builder(
-                              padding: const EdgeInsets.fromLTRB(
-                                Insets.gutter,
-                                0,
-                                Insets.gutter,
-                                96,
-                              ),
-                              physics: const BouncingScrollPhysics(),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                mainAxisSpacing: Insets.lg,
-                                crossAxisSpacing: Insets.md,
-                                childAspectRatio: 0.72,
-                              ),
-                              itemCount: items.length,
-                              itemBuilder: (context, i) => _GridCell(
-                                item: items[i],
-                                onOpen: _reload,
-                              ),
-                            ),
+                            child: _StaggerGrid(items: items, onOpen: _reload),
                           ),
               ),
             ],
           );
         },
+      )),
+      Positioned(
+        right: 22,
+        bottom: 96,
+        child: GestureDetector(
+          onTap: _openAdd,
+          child: Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColors.brand,
+              boxShadow: const [BoxShadow(color: Color(0x80FF6B8A), blurRadius: 22, offset: Offset(0, 8))],
+            ),
+            child: const Icon(Icons.add_rounded, color: AppColors.onPrimary, size: 30),
+          ),
+        ),
       ),
+      ]),
     );
   }
 }
@@ -408,45 +419,157 @@ class _FilterBar extends StatelessWidget {
   }
 }
 
-class _GridCell extends StatelessWidget {
-  const _GridCell({required this.item, required this.onOpen});
+class _StaggerGrid extends StatelessWidget {
+  const _StaggerGrid({required this.items, required this.onOpen});
 
-  final ClothingItem item;
+  final List<ClothingItem> items;
   final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.of(context)
-          .pushNamed(Routes.itemDetail, arguments: item)
-          .then((_) => onOpen()),
-      child: Column(
+    final left = <int>[for (var i = 0; i < items.length; i += 2) i];
+    final right = <int>[for (var i = 1; i < items.length; i += 2) i];
+    Widget col(List<int> idx, double top) => Expanded(
+          child: Column(
+            children: [
+              SizedBox(height: top),
+              for (final i in idx)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: _GridCell(
+                    index: i,
+                    item: items[i],
+                    onOpen: onOpen,
+                    height: i % 4 < 2 ? 210 : 176,
+                  ),
+                ),
+            ],
+          ),
+        );
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(Insets.gutter, 0, Insets.gutter, 120),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: SizedBox(
-              width: double.infinity,
-              child: SwProductImage(image: item.image, radius: Radii.lg),
-            ),
-          ),
-          const SizedBox(height: Insets.sm),
-          Text(
-            item.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.labelStrong.copyWith(fontSize: 12),
-          ),
-          const SizedBox(height: 1),
-          Text(
-            item.meta,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.caption.copyWith(fontSize: 11),
-          ),
-        ],
+        children: [col(left, 0), const SizedBox(width: 14), col(right, 34)],
       ),
     );
   }
+}
+
+class _GridCell extends StatelessWidget {
+  const _GridCell({required this.item, required this.onOpen, required this.index, required this.height});
+
+  final ClothingItem item;
+  final VoidCallback onOpen;
+  final int index;
+  final double height;
+
+  void _open(BuildContext context) {
+    final box = context.findRenderObject() as RenderBox;
+    final origin = box.localToGlobal(Offset.zero) & box.size;
+    Navigator.of(context)
+        .push(_ExpandRoute(item: item, from: origin))
+        .then((_) => onOpen());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 500 + (index.clamp(0, 8)) * 90),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, 40 * (1 - t)), child: child),
+      ),
+      child: GestureDetector(
+        onTap: () => _open(context),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            color: const Color(0x17FFFFFF),
+            border: Border.all(color: const Color(0x2EFFFFFF)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: height - 56,
+                width: double.infinity,
+                child: SwProductImage(image: item.image, radius: 20),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.labelStrong.copyWith(fontSize: 12.5)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 1, 4, 2),
+                child: Text(item.meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(fontSize: 10.5)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Card grows from its grid position to the full screen (container transform).
+class _ExpandRoute extends PageRouteBuilder<void> {
+  _ExpandRoute({required ClothingItem item, required Rect from})
+      : super(
+          settings: RouteSettings(name: Routes.itemDetail, arguments: item),
+          transitionDuration: const Duration(milliseconds: 620),
+          reverseTransitionDuration: const Duration(milliseconds: 480),
+          opaque: false,
+          pageBuilder: (_, _, _) => ItemDetailScreen(item: item),
+          transitionsBuilder: (ctx, anim, sec, child) {
+            final t = CurvedAnimation(
+                parent: anim,
+                curve: Curves.easeInOutCubicEmphasized,
+                reverseCurve: Curves.easeInOutCubic);
+            return AnimatedBuilder(
+              animation: t,
+              builder: (ctx, _) {
+                final size = MediaQuery.of(ctx).size;
+                final rect = Rect.lerp(from, Offset.zero & size, t.value)!;
+                final r = 26 * (1 - t.value);
+                final content = ((t.value - 0.35) / 0.65).clamp(0.0, 1.0);
+                return Stack(children: [
+                  Positioned.fill(
+                    child: ColoredBox(color: Color.fromRGBO(10, 4, 20, 0.7 * t.value.clamp(0.0, 1.0))),
+                  ),
+                  Positioned.fromRect(
+                    rect: rect,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(r),
+                      child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        minWidth: size.width,
+                        maxWidth: size.width,
+                        minHeight: size.height,
+                        maxHeight: size.height,
+                        child: Opacity(
+                          opacity: content,
+                          child: AuroraBackdrop(child: child),
+                        ),
+                      ),
+                    ),
+                  ),
+                ]);
+              },
+            );
+          },
+        );
 }
 
 class _EmptyWardrobe extends StatelessWidget {
@@ -487,43 +610,3 @@ class _EmptyWardrobe extends StatelessWidget {
     );
   }
 }
-
-/// Persistent primary action pinned above the tab bar.
-class _AddClothesBar extends StatelessWidget {
-  const _AddClothesBar({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.background,
-      padding: const EdgeInsets.fromLTRB(
-        Insets.lg,
-        Insets.md,
-        Insets.lg,
-        Insets.md,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          FilledButton.icon(
-            onPressed: onTap,
-            icon: const SwIconView(SwIcon.plus, size: 16, color: Colors.white),
-            label: const Text('Add Clothes'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 48),
-              padding: const EdgeInsets.symmetric(horizontal: Insets.xl),
-              textStyle: AppText.button,
-              shape: const RoundedRectangleBorder(
-                borderRadius: Radii.pillRadius,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-

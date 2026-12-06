@@ -136,9 +136,19 @@ class _PerfectMatchScreenState extends State<PerfectMatchScreen> {
     final applied = breakdown.where((f) => f.applied).toList();
     final skipped = breakdown.where((f) => !f.applied).toList();
     final pieces = _pieces ?? const <ClothingItem>[];
-    final images = pieces.isNotEmpty
-        ? [for (final p in pieces) p.image]
-        : (outfit.image.trim().isEmpty ? const <String>[] : [outfit.image]);
+    // Prefer the images the engine resolved: wardrobe ids can lag or miss
+    // pieces it picked (accessories, rotated or since-deleted items).
+    final payloadImages = [
+      for (final it in outfit.items)
+        if (it.image.trim().isNotEmpty) it.image,
+    ];
+    final images = payloadImages.isNotEmpty
+        ? payloadImages
+        : pieces.isNotEmpty
+            ? [for (final p in pieces) p.image]
+            : (outfit.image.trim().isEmpty
+                ? const <String>[]
+                : [outfit.image]);
     final match = outfit.match;
     final why = outfit.explanation ??
         'This look is built from items already in your wardrobe.';
@@ -321,6 +331,13 @@ class _PieceGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (images.length == 1) {
+      return SizedBox(
+        width: double.infinity,
+        height: 240,
+        child: SwProductImage(image: images.first, radius: Radii.md),
+      );
+    }
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),

@@ -182,6 +182,17 @@ class MatchFactor {
 
 /// A saved or AI generated outfit.
 @immutable
+/// One garment of an outfit as the backend resolved it (id, name, image).
+/// Carried in the recommendation payload so screens need not re-resolve
+/// wardrobe ids locally.
+class OutfitItem {
+  const OutfitItem({required this.id, required this.name, required this.image});
+
+  final String id;
+  final String name;
+  final String image;
+}
+
 class Outfit {
   const Outfit({
     required this.id,
@@ -192,6 +203,7 @@ class Outfit {
     required this.pieces,
     this.summary,
     this.itemIds,
+    this.items = const [],
     this.breakdown,
     this.factors,
     this.explanation,
@@ -216,6 +228,10 @@ class Outfit {
 
   /// Backend outfit fields (§8.5). Null for client-side previews.
   final List<String>? itemIds;
+
+  /// The outfit's garments with images, exactly as the engine picked them.
+  /// Empty for older payloads; prefer this over re-resolving [itemIds].
+  final List<OutfitItem> items;
   final List<({String label, int value})>? breakdown;
 
   /// Full 11-factor report with weights and signal flags. Preferred over
@@ -404,11 +420,13 @@ class PackingEntry {
   const PackingEntry({
     required this.name,
     required this.image,
+    this.category = '',
     this.packed = true,
   });
 
   final String name;
   final String image;
+  final String category;
   final bool packed;
 }
 

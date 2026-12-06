@@ -97,12 +97,27 @@ describe('OutfitsService.create gender validation', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  // v4.5: a missing gender label no longer blocks saving (analysed photos
+  // often carry none). A clearly conflicting or invalid label still does.
   it.each([
     ['null', null],
     ['missing', undefined],
-    ['invalid', 'kids'],
     ['empty', ''],
-  ])('rejects items with %s gender', async (_label, gender) => {
+  ])('accepts items with %s gender', async (_label, gender) => {
+    const maleTop = item('m-top', 'Male', 'Tops');
+    const looseBottom = item('loose-bottom', gender, 'Bottoms');
+    const { service, outfitRepo } = makeService([maleTop, looseBottom]);
+
+    const result = await service.create('user-1', {
+      name: 'Unlabelled look',
+      itemIds: [maleTop.id, looseBottom.id],
+    });
+
+    expect(result.outfit.itemIds).toEqual([maleTop.id, looseBottom.id]);
+    expect(outfitRepo.save).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([['invalid', 'kids']])('rejects items with %s gender', async (_label, gender) => {
     const maleTop = item('m-top', 'Male', 'Tops');
     const badBottom = item('bad-bottom', gender, 'Bottoms');
     const { service } = makeService([maleTop, badBottom]);
@@ -129,17 +144,18 @@ describe('OutfitsService.create gender validation', () => {
     expect(outfitRepo.save).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects gendered items when the user gender is unknown', async () => {
+  it('accepts gendered items when the user gender is unknown (v4.5)', async () => {
     const unisexTop = item('u-top', 'Unisex', 'Tops');
     const maleBottom = item('m-bottom', 'Male', 'Bottoms');
-    const { service } = makeService([unisexTop, maleBottom], {});
+    const { service, outfitRepo } = makeService([unisexTop, maleBottom], {});
 
-    await expect(
-      service.create('user-1', {
-        name: 'Gendered look',
-        itemIds: [unisexTop.id, maleBottom.id],
-      }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    const result = await service.create('user-1', {
+      name: 'Gendered look',
+      itemIds: [unisexTop.id, maleBottom.id],
+    });
+
+    expect(result.outfit.itemIds).toEqual([unisexTop.id, maleBottom.id]);
+    expect(outfitRepo.save).toHaveBeenCalledTimes(1);
   });
 
   it('does not save the outfit or item links when validation fails', async () => {

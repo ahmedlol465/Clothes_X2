@@ -95,6 +95,7 @@ class StylistController extends ChangeNotifier {
       stream(
     String message, {
     required void Function(String partial) onDelta,
+    List<String>? currentItemIds,
   }) async {
     try {
       var text = '';
@@ -104,6 +105,7 @@ class StylistController extends ChangeNotifier {
         history: chatHistory(),
         conversationId: _conversationId,
         language: await _replyLanguage(),
+        currentItemIds: currentItemIds,
       )) {
         switch (frame.event) {
           case 'delta':

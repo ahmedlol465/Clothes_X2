@@ -47,33 +47,12 @@ class _StyleDnaScreenState extends State<StyleDnaScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Insets.gutter,
-                  Insets.sm,
-                  Insets.gutter,
-                  0,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Your Style DNA', style: AppText.h1),
-                          const SizedBox(height: 2),
-                          Text(
-                            dna.archetype == null
-                                ? 'AI analytics of your personal style'
-                                : '${dna.archetype} · AI style analytics',
-                            style: AppText.caption,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SwIconButton(icon: SwIconButtonKind.plus),
-                  ],
-                ),
+              SwAppBar(
+                title: 'Your Style DNA',
+                subtitle: dna.archetype == null
+                    ? 'AI analytics of your personal style'
+                    : '${dna.archetype} · AI style analytics',
+                trailing: const SwIconButton(icon: SwIconButtonKind.plus),
               ),
               const SizedBox(height: Insets.lg),
               Padding(

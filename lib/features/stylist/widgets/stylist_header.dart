@@ -7,7 +7,10 @@ import 'package:smartwardrobe/core/theme/app_typography.dart';
 import 'package:smartwardrobe/core/widgets/sw_screen.dart';
 
 class StylistHeader extends StatelessWidget {
-  const StylistHeader({super.key});
+  const StylistHeader({super.key, this.onBack});
+
+  /// When set, a back button leads the row (pushed routes need a way out).
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +23,10 @@ class StylistHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (onBack != null) ...[
+            SwIconButton(icon: SwIconButtonKind.back, onTap: onBack),
+            const SizedBox(width: Insets.md),
+          ],
           Container(
             width: 40,
             height: 40,

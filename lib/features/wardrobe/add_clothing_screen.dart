@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,9 @@ import '../../data/app_state.dart';
 import '../../data/controllers/wardrobe_controller.dart';
 import 'add_clothing_shared.dart';
 import 'widgets.dart';
+
+/// Preview-only: `--dart-define=SW_DEMO=true` fakes the analysis step offline.
+const bool kSwDemo = bool.fromEnvironment('SW_DEMO');
 
 /// Frame 9 — real Add Clothes flow (spec §4.4):
 /// Take Photo / Gallery / Upload Multiple all pick real device photos,
@@ -94,7 +98,7 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
         imageQuality: 85,
       );
       if (xs.isEmpty) return;
-      await _addPicked(xs.take(10).toList());
+      await _addPicked(xs.take(30).toList());
     } catch (e) {
       _fail('Picker unavailable: ${_shortError(e)}');
     }
@@ -111,25 +115,42 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
         ));
       }
     });
-    // Read bytes + stage sequentially so progress is easy to follow.
-    for (var i = _photos.length - files.length; i < _photos.length; i++) {
-      final bytes = await files[i - (_photos.length - files.length)]
-          .readAsBytes()
-          .catchError((Object e) => Uint8List(0));
-      if (bytes.isEmpty) {
-        setState(() {
-          _photos[i].phase = Phase.error;
-          _photos[i].error = 'Could not read this file.';
-        });
-        continue;
+    // Read bytes, then analyse up to 3 photos at the same time.
+    final start = _photos.length - files.length;
+    final queue = <int>[for (var i = start; i < _photos.length; i++) i];
+    Future<void> worker() async {
+      while (queue.isNotEmpty) {
+        final i = queue.removeAt(0);
+        if (!mounted || i >= _photos.length) return;
+        final bytes = await files[i - start]
+            .readAsBytes()
+            .catchError((Object e) => Uint8List(0));
+        if (!mounted) return;
+        if (bytes.isEmpty) {
+          setState(() {
+            _photos[i].phase = Phase.error;
+            _photos[i].error = 'Could not read this file.';
+          });
+          continue;
+        }
+        final old = _photos[i];
+        final fresh = Staged(
+          filename: old.filename,
+          bytes: bytes,
+          mimeType: old.mimeType,
+        );
+        setState(() => _photos[i] = fresh);
+        await _stageStaged(fresh);
       }
-      _photos[i] = Staged(
-        filename: _photos[i].filename,
-        bytes: bytes,
-        mimeType: _photos[i].mimeType,
-      );
-      await _stage(i);
     }
+
+    await Future.wait([worker(), worker(), worker()]);
+  }
+
+  Future<void> _stageStaged(Staged photo) async {
+    final i = _photos.indexOf(photo);
+    if (i < 0) return;
+    await _stage(i);
   }
 
   Future<void> _stage(int index) async {
@@ -139,6 +160,24 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
       photo.error = null;
     });
     try {
+      if (kSwDemo) {
+        await Future<void>.delayed(Duration(milliseconds: 1600 + (index % 3) * 700));
+        if (!mounted) return;
+        const names = ['White Oxford Shirt', 'Blue Denim Jeans', 'Navy Blazer', 'Beige Chinos', 'White Sneakers', 'Knit Sweater', 'Suede Jacket', 'Black Loafers'];
+        const cats = ['Tops', 'Bottoms', 'Outerwear', 'Bottoms', 'Shoes', 'Tops', 'Outerwear', 'Shoes'];
+        if (index % 7 == 5) {
+          setState(() {
+            photo.phase = Phase.error;
+            photo.error = 'This does not look like clothing.';
+          });
+          return;
+        }
+        setState(() {
+          photo.phase = Phase.ready;
+          photo.analysis = {'suggestedName': names[index % names.length], 'category': cats[index % cats.length]};
+        });
+        return;
+      }
       final staged = await widget._wardrobeController.stagePhoto(
         filename: photo.filename,
         bytes: photo.bytes,
@@ -353,7 +392,7 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
                 const SizedBox(height: Insets.xl),
                 if (_pageError != null) ErrorBanner(message: _pageError!),
                 if (_photos.isNotEmpty) ...[
-                  PreviewGrid(
+                  BatchPanel(
                     photos: _photos,
                     onRemove: _removeAt,
                     onRetry: _retry,
@@ -370,7 +409,7 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                StatusLine(photos: _photos),
+                if (_photos.isEmpty) StatusLine(photos: _photos),
                 const SizedBox(height: Insets.lg),
                 // Single analyzed photo → real editable tags.
                 if (ready.length == 1)
@@ -402,7 +441,7 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
                   label: _saving
                       ? 'Saving…'
                       : ready.length > 1
-                          ? 'Save ${ready.length} to Wardrobe'
+                          ? 'Save ${ready.length} pieces'
                           : 'Save to Wardrobe',
                   onTap: ready.isEmpty || _busy || _saving ? null : _save,
                 ),

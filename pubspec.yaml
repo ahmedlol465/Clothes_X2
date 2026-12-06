@@ -37,9 +37,15 @@ flutter:
     - assets/images/
 
   fonts:
-    - family: PlayfairDisplay
+    - family: Bricolage
       fonts:
-        - asset: assets/fonts/PlayfairDisplay-Variable.ttf
-    - family: Inter
+        - asset: assets/fonts/BricolageGrotesque-normal800.ttf
+          weight: 800
+    - family: Manrope
       fonts:
-        - asset: assets/fonts/Inter-Variable.ttf
+        - asset: assets/fonts/Manrope-normal400.ttf
+          weight: 400
+        - asset: assets/fonts/Manrope-normal600.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-normal800.ttf
+          weight: 800

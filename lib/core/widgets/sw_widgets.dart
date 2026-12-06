@@ -29,24 +29,31 @@ class SwButton extends StatelessWidget {
             dimension: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation(Colors.white),
+              valueColor: AlwaysStoppedAnimation(AppColors.onPrimary),
             ),
           )
-        : Text(label, style: AppText.button.copyWith(color: Colors.white));
+        : Text(label, style: AppText.button.copyWith(color: AppColors.onPrimary));
 
     return Opacity(
       opacity: enabled ? 1 : 0.55,
-      child: Material(
-        color: AppColors.primary,
-        borderRadius: Radii.pillRadius,
-        child: InkWell(
-          onTap: enabled ? onTap : null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: AppColors.brand,
           borderRadius: Radii.pillRadius,
-          child: Container(
-            height: Sizes.buttonHeight,
-            alignment: Alignment.center,
-            padding: EdgeInsets.symmetric(horizontal: expand ? Insets.xl : 28),
-            child: content,
+          boxShadow: const [BoxShadow(color: Color(0x55E9C58F), blurRadius: 22, offset: Offset(0, 8))],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: Radii.pillRadius,
+          child: InkWell(
+            onTap: enabled ? onTap : null,
+            borderRadius: Radii.pillRadius,
+            child: Container(
+              height: Sizes.buttonHeight,
+              alignment: Alignment.center,
+              padding: EdgeInsets.symmetric(horizontal: expand ? Insets.xl : 28),
+              child: content,
+            ),
           ),
         ),
       ),
@@ -120,15 +127,15 @@ class SwChip extends StatelessWidget {
     switch (tone) {
       case SwChipTone.neutral:
         bg = selected ? AppColors.primary : AppColors.surface;
-        fg = selected ? Colors.white : AppColors.textPrimary;
+        fg = selected ? AppColors.onPrimary : AppColors.textPrimary;
         border = selected ? null : Border.all(color: AppColors.border);
       case SwChipTone.tinted:
         bg = selected ? AppColors.primary : AppColors.tint;
-        fg = selected ? Colors.white : AppColors.primary;
+        fg = selected ? AppColors.onPrimary : AppColors.primaryLight;
         border = null;
       case SwChipTone.success:
         bg = selected ? AppColors.primary : AppColors.surface;
-        fg = selected ? Colors.white : AppColors.textPrimary;
+        fg = selected ? AppColors.onPrimary : AppColors.textPrimary;
         border = selected ? null : Border.all(color: AppColors.border);
     }
 
@@ -538,11 +545,86 @@ class SwPhoto extends StatelessWidget {
       return Image.network(
         path,
         fit: fit,
+        frameBuilder: swImageFrameBuilder,
         errorBuilder: (context, error, stack) =>
             const ColoredBox(color: AppColors.tint),
       );
     }
-    return Image.asset(path, fit: fit);
+    return Image.asset(path, fit: fit, frameBuilder: swImageFrameBuilder);
+  }
+}
+
+/// Shared frame builder for every [SwPhoto]/[SwProductImage]: a grey pulsing
+/// tile until the first frame decodes, then a short fade-in, so a loading
+/// photo never sits as an empty hole.
+Widget swImageFrameBuilder(
+  BuildContext context,
+  Widget child,
+  int? frame,
+  bool wasSynchronouslyLoaded,
+) {
+  if (wasSynchronouslyLoaded) return child;
+  if (frame == null) return const SwShimmer();
+  return SwFadeIn(child: child);
+}
+
+/// Grey pulsing tile shown while an image loads.
+class SwShimmer extends StatefulWidget {
+  const SwShimmer({super.key, this.width, this.height, this.radius});
+
+  final double? width;
+  final double? height;
+  final double? radius;
+
+  @override
+  State<SwShimmer> createState() => _SwShimmerState();
+}
+
+class _SwShimmerState extends State<SwShimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _controller.drive(Tween<double>(begin: 0.45, end: 1)),
+      child: Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: AppColors.tint,
+          borderRadius: widget.radius == null
+              ? null
+              : BorderRadius.circular(widget.radius!),),
+      ),
+    );
+  }
+}
+
+/// One-shot fade-in for a freshly decoded image frame.
+class SwFadeIn extends StatelessWidget {
+  const SwFadeIn({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOut,
+      builder: (context, value, child) => Opacity(opacity: value, child: child),
+      child: child,
+    );
   }
 }
 
@@ -587,6 +669,13 @@ class SwProductImage extends StatelessWidget {
         height: height,
         width: width,
         fit: BoxFit.cover,
+        frameBuilder: (context, child, frame, wasSync) {
+          if (wasSync) return child;
+          if (frame == null) {
+            return SwShimmer(width: width, height: height);
+          }
+          return SwFadeIn(child: child);
+        },
         errorBuilder: (context, error, stack) => fallback,
       );
     } else {
@@ -595,6 +684,13 @@ class SwProductImage extends StatelessWidget {
         height: height,
         width: width,
         fit: BoxFit.cover,
+        frameBuilder: (context, child, frame, wasSync) {
+          if (wasSync) return child;
+          if (frame == null) {
+            return SwShimmer(width: width, height: height);
+          }
+          return SwFadeIn(child: child);
+        },
         errorBuilder: (context, error, stack) => fallback,
       );
     }

@@ -288,7 +288,10 @@ export class StylistContextService {
       occasion,
       match: result.match,
       breakdown: result.breakdown,
-      completeness: ('completeness' in result ? result.completeness : { ratio: 0, filled: [], required: [] }),
+      // The app expects a plain 0..1 ratio here (Outfit.completeness is a
+      // double?). scoreOutfit returns { ratio, filled, required }; sending the
+      // object crashes the app's `as num?` cast, so ship the ratio only.
+      completeness: ('completeness' in result && result.completeness ? result.completeness.ratio ?? null : null),
       explanation: scoring.explain(
         picked,
         { occasion, weather: ctx.weather },

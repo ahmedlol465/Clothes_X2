@@ -76,11 +76,12 @@ describe('PlannerService', () => {
         where: { userId: USER_ID },
         order: { createdAt: 'ASC' },
       });
+      // The week view also carries a display date and isToday flag.
       expect(result).toEqual({
         week: [
-          { id: 'p1', userId: USER_ID, weekday: 'Mon' },
-          { id: 'p2', userId: USER_ID, weekday: 'Wed' },
-          { id: 'p3', userId: USER_ID, weekday: 'Fri' },
+          expect.objectContaining({ id: 'p1', userId: USER_ID, weekday: 'Mon' }),
+          expect.objectContaining({ id: 'p2', userId: USER_ID, weekday: 'Wed' }),
+          expect.objectContaining({ id: 'p3', userId: USER_ID, weekday: 'Fri' }),
         ],
       });
     });
