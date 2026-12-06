@@ -8,7 +8,6 @@ import { In, Repository } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 
 import { aiEngine, memoryStore } from '../../common/legacy/legacy-modules';
-import { DEMO_USER_ID } from '../../database/demo-data';
 import { readStoredStyleProfile } from '../../common/legacy/legacy-style';
 import { LegacyItem } from '../../common/legacy/legacy.types';
 import { filterGenderCompatible } from '../../gender';
@@ -173,23 +172,14 @@ export class OutfitsService {
   }
 
   async list(userId: string, query: Record<string, unknown>) {
-    let outfits = await this.outfitRepo.find({
+    // Saved/History/Favorites read this list. An account with nothing saved
+    // gets an empty list and the UI's empty state: another account's outfits
+    // are never shown as the user's own.
+    const outfits = await this.outfitRepo.find({
       where: { userId },
       relations: { outfitItems: { item: true } },
       order: { createdAt: 'DESC' },
     });
-    // v4.3: Saved/History/Favorites all read this list. An account that has
-    // saved nothing yet (e.g. a self-registered account on an unseeded
-    // backend) made all three tabs render empty. Fall back to the seeded
-    // demo lookbook; the account's own outfits take over as soon as it
-    // saves one.
-    if (!outfits.length && userId !== DEMO_USER_ID) {
-      outfits = await this.outfitRepo.find({
-        where: { userId: DEMO_USER_ID },
-        relations: { outfitItems: { item: true } },
-        order: { createdAt: 'DESC' },
-      });
-    }
     let filtered = outfits;
     if (String(query.favorite) === 'true') {
       filtered = filtered.filter((outfit) => outfit.isFavorite);
