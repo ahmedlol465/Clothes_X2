@@ -279,9 +279,10 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               HomeHero(
-                name: profile?.name ?? 'Karim',
+                name: profile?.name ?? '',
                 look: _todayLook(today),
-                weatherLine: _outfitsController.weather?['summary']?.toString() ?? '14\u00B0C, dry',
+                weatherLine: _outfitsController.weather?['summary']?.toString(),
+                onRetryWeather: _outfitsController.loadToday,
                 onAvatar: () => widget.onOpenTab(ShellTab.profile),
                 onWear: today == null
                     ? () => widget.onOpenTab(ShellTab.stylist)

@@ -151,6 +151,7 @@ class HomeHero extends StatelessWidget {
     required this.name,
     required this.look,
     required this.weatherLine,
+    this.onRetryWeather,
     required this.onAvatar,
     required this.onWear,
     required this.onMore,
@@ -159,7 +160,12 @@ class HomeHero extends StatelessWidget {
 
   final String name;
   final FanLook look;
-  final String weatherLine;
+  /// Live conditions line. Null means the weather call failed, and the hero
+  /// says so instead of inventing a temperature.
+  final String? weatherLine;
+
+  /// Tap target for the failed-weather line; null disables the tap.
+  final VoidCallback? onRetryWeather;
   final VoidCallback onAvatar;
   final VoidCallback onWear;
   final VoidCallback onMore;
@@ -284,7 +290,13 @@ class HomeHero extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('${look.match}% match', style: AppText.bodyStrong),
-                        Text(weatherLine, style: AppText.caption.copyWith(fontSize: 11)),
+                        GestureDetector(
+                          onTap: weatherLine == null ? onRetryWeather : null,
+                          child: Text(
+                            weatherLine ?? 'Weather unavailable - tap to retry',
+                            style: AppText.caption.copyWith(fontSize: 11),
+                          ),
+                        ),
                       ],
                     ),
                   ),
