@@ -554,7 +554,7 @@ function finishRemix(items, original, rule, ctx, variant, wasRegenerated, note =
       occasion: rule.occasion,
       match: result.match,
       breakdown: result.breakdown,
-      completeness: (result as any).completeness,
+      completeness: (result as any).completeness?.ratio ?? null,
       explanation: scoring.explain(items, ctx, result),
       itemIds: items.map((p) => p.id),
       pieces: items.map((p) => p.name),

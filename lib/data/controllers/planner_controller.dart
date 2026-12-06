@@ -63,6 +63,7 @@ class PlannerController extends ChangeNotifier {
           PackingEntry(
             name: '${(j as Map)['name'] ?? ''}',
             image: '${(j)['image'] ?? Img.teeWhite}',
+            category: '${(j)['category'] ?? ''}',
           ),
       ];
       packingMessage = '${res['message'] ?? ''}';

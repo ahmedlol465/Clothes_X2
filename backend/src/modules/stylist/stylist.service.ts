@@ -21,6 +21,7 @@ import {
 } from '../../common/legacy/legacy-modules';
 import { ClothingAnalyzerService } from '../ai/analyzers/clothing-analyzer.service';
 import { filterGenderCompatible } from '../../gender';
+import { withHonestPackingEstimate } from '../planner/packing-list-fix';
 import { readStyleProfile } from '../../common/legacy/legacy-style';
 import { readStoredImage, sniffImageMime } from '../../common/storage/storage';
 import { LegacyItem, LegacyUser } from '../../common/legacy/legacy.types';
@@ -229,10 +230,13 @@ export class StylistService {
 
   async packingList(userId: string, body: Record<string, any>) {
     const wardrobe = await this.contextService.wardrobe(userId);
-    return aiEngine.packingList(wardrobe, {
+    // v4.3: same honest-estimate wrapper as PlannerService.packingList — the
+    // app calls THIS endpoint (/ai/packing-list), and the raw engine reports
+    // "0 outfits" for any wardrobe without dresses. Engine untouched.
+    return withHonestPackingEstimate(aiEngine.packingList(wardrobe, {
       ...(body || {}),
       styleProfile: await this.contextService.styleProfile(userId),
-    });
+    }));
   }
 
   // ---------------------------------------------------------- chat (non-streaming)

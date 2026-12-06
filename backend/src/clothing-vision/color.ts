@@ -618,7 +618,19 @@ async function analyzeColor(input) {
   const isChromatic = chroma >= CONFIG.neutralChroma;
   let name;
   let multicolor = false;
-  if (!isChromatic) {
+  // Very dark with a clear blue cast: raw denim and navy cloth read C 5-8,
+  // under the neutral cut, and were named Black. Black cloth stays under
+  // C 3 (measured: belt 0.7, shoes 1.4), so a blue b* means indigo.
+  const darkBlueCast = L < 32 && B <= -3 && chroma >= 4;
+  // White or cream leather under studio light: median L 55-62 with a faint
+  // warm tint (C 8) used to fall into the chromatic path and read Khaki.
+  // Real khaki and beige keep C >= 15.
+  const palePaleWarm = isChromatic && chroma < 11 && labHue >= 60 && labHue <= 110 && L >= 50 && lightnessSpread < 40;
+  if (darkBlueCast) {
+    name = 'Navy';
+  } else if (palePaleWarm) {
+    name = 'Off-White';
+  } else if (!isChromatic) {
     name = neutralName(L, A, B);
   } else if ((hueConcentration < CONFIG.multicolorHueConcentration && chroma >= CONFIG.multicolorMinChroma)
     || lightnessSpread > CONFIG.lightnessSpread) {
@@ -650,7 +662,7 @@ async function analyzeColor(input) {
       blobs: seg.blobCount,
       pixels: idx.length,
       image: { width: w, height: h },
-      lab: { L: round(L), a: round(A), b: round(B), chroma: round(chroma), hue: round(labHue) },
+      lab: { L: round(L), a: round(A), b: round(B), chroma: round(chroma), hue: round(labHue), p75: round(percentile(sortedL, 0.75)), p90: round(percentile(sortedL, 0.9)) },
       // Reported for the record only. HSV is retained in the payload because it
       // is the convention most wardrobe UIs expect, but nothing in the naming
       // path reads it.

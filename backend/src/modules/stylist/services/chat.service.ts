@@ -11,6 +11,7 @@ import { AIUsage } from '../../../database/entities/ai.entity';
 import { detectLanguage } from '../../../language';
 import { StylistContextService } from './context.service';
 import { StylistConversationService } from './conversation.service';
+import { resolveChange } from './change-request';
 
 /**
  * The chat turn, non-streaming: assemble context, let the LLM answer when
@@ -95,6 +96,27 @@ export class StylistChatService {
       if (!constraints.colors.length && fbConstraints) {
         constraints = fbConstraints;
       }
+    }
+
+    // v4.2: a change request must change the card - deterministic outfit
+    // decision, with an appended note stating what actually happened.
+    const currentIds =
+      Array.isArray(body?.currentItemIds) && body.currentItemIds.length
+        ? body.currentItemIds.map(String)
+        : await this.conversationService.recallLastOutfitIds(
+            userId,
+            conversationId,
+          );
+    const change = resolveChange(
+      this.contextService,
+      ctx,
+      message,
+      currentIds,
+      language,
+    );
+    if (change.requested) {
+      ctx.outfit = change.outfit || null;
+      if (change.note) reply = `${reply}\n\n${change.note}`;
     }
 
     const outfit = ctx.outfit || null;

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../app.dart';
 import '../../data/app_state.dart';
@@ -15,6 +14,24 @@ import '../wardrobe/wardrobe_screen.dart';
 
 /// The five destinations of the bottom navigation bar.
 enum ShellTab { home, wardrobe, stylist, outfits, profile }
+
+/// Safety net for [navHidden]: when a detail route that hid the tab bar is
+/// popped or removed, show the bar again even if the page's own dispose()
+/// somehow did not (e.g. a first-frame race). ItemDetailScreen still writes
+/// navHidden itself; this observer only ever clears it.
+class _NavGuardObserver extends NavigatorObserver {
+  void _clear(Route<dynamic> route) {
+    if (route.settings.name == Routes.itemDetail) navHidden.value = false;
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _clear(route);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _clear(route);
+}
 
 /// Bottom navigation host.
 ///
@@ -48,6 +65,9 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
+/// Detail pages set this to slide the floating nav away.
+final ValueNotifier<bool> navHidden = ValueNotifier<bool>(false);
+
 class _MainShellState extends State<MainShell> {
   late ShellTab _tab = widget.initialTab;
 
@@ -72,9 +92,13 @@ class _MainShellState extends State<MainShell> {
     if (tab == _tab) {
       // Tapping the active tab pops that stack back to its root.
       _keys[tab]?.currentState?.popUntil((route) => route.isFirst);
+      // Back at the root: the tab bar must be visible again, whatever leaked.
+      navHidden.value = false;
       return;
     }
     setState(() => _tab = tab);
+    // Reflect the destination tab's own stack depth.
+    navHidden.value = _keys[tab]?.currentState?.canPop() ?? false;
   }
 
   void _goToRoot() {
@@ -95,7 +119,8 @@ class _MainShellState extends State<MainShell> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: Colors.transparent,
+        extendBody: true,
         body: Stack(
           children: [
             for (final tab in ShellTab.values)
@@ -113,7 +138,15 @@ class _MainShellState extends State<MainShell> {
               ),
           ],
         ),
-        bottomNavigationBar: SwBottomNav(current: _tab, onSelect: _select),
+        bottomNavigationBar: ValueListenableBuilder<bool>(
+          valueListenable: navHidden,
+          builder: (context, hidden, _) => AnimatedSlide(
+            duration: const Duration(milliseconds: 380),
+            curve: Curves.easeOutCubic,
+            offset: hidden ? const Offset(0, 1.6) : Offset.zero,
+            child: SwBottomNav(current: _tab, onSelect: _select),
+          ),
+        ),
       ),
     );
   }
@@ -144,6 +177,10 @@ class _TabNavigator extends StatelessWidget {
   Widget build(BuildContext context) {
     return Navigator(
       key: navigatorKey,
+      // Each Navigator needs its OWN observer instance: the framework
+        // asserts `observer.navigator == null` when one observer object is
+        // handed to more than one Navigator (debug red screen on tab switch).
+        observers: [_NavGuardObserver()],
       onGenerateRoute: (settings) {
         if (settings.name == null ||
             settings.name == Navigator.defaultRouteName) {
@@ -176,25 +213,30 @@ class SwBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: Sizes.navBar,
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+        child: Container(
+          height: 60,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xE60E1422),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: const Color(0x38FFFFFF)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 10)),
+            ],
+          ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               for (final (tab, icon, label) in _items)
-                Expanded(
-                  child: _NavItem(
-                    icon: icon,
-                    label: label,
-                    active: tab == current,
-                    onTap: () => onSelect(tab),
-                  ),
+                _NavItem(
+                  icon: icon,
+                  label: label,
+                  active: tab == current,
+                  onTap: () => onSelect(tab),
                 ),
             ],
           ),
@@ -219,22 +261,37 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.textTertiary;
-
-    return InkWell(
+    final color = active ? AppColors.onPrimary : AppColors.textSecondary;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SwIconView(icon, size: Sizes.navIcon, color: color, strokeWidth: 1.6),
-          const SizedBox(height: 5),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: active ? AppText.navLabelActive : AppText.navLabel,
-          ),
-        ],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        height: 44,
+        padding: EdgeInsets.symmetric(horizontal: active ? 16 : 11),
+        decoration: BoxDecoration(
+          gradient: active ? AppColors.brand : null,
+          borderRadius: BorderRadius.circular(26),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SwIconView(icon, size: 20, color: color, strokeWidth: 1.7),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              child: active
+                  ? Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Text(label.replaceFirst('AI ', ''),
+                          maxLines: 1,
+                          style: AppText.navLabelActive.copyWith(color: AppColors.onPrimary, fontSize: 12)),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
       ),
     );
   }

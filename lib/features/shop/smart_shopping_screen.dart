@@ -121,28 +121,11 @@ class _SmartShoppingScreenState extends State<SmartShoppingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Insets.gutter,
-                Insets.sm,
-                Insets.gutter,
-                0,
-              ),
-              child: Row(
+            SwAppBar(
+              title: 'Smart Shopping',
+              subtitle: 'Based on your current wardrobe gaps',
+              trailing: Row(
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Smart Shopping', style: AppText.h1),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Based on your current wardrobe gaps',
-                          style: AppText.caption,
-                        ),
-                      ],
-                    ),
-                  ),
                   SwIconButton(
                     icon: SwIconButtonKind.heart,
                     onTap: _openWishlist,
@@ -877,7 +860,22 @@ class _CatalogSectionState extends State<_CatalogSection> {
               ),
             )
           else if (products.isEmpty)
-            Text('No products here yet.', style: AppText.caption)
+            // Say WHY it is empty and what to do, not just "nothing here":
+            // the usual cause is a backend whose demo store was never seeded.
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Insets.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('No products here yet.', style: AppText.bodyStrong),
+                  const SizedBox(height: Insets.sm),
+                  Text(
+                    'The store catalog on your server is empty. Load the demo catalog with `npm run seed` in the backend folder, then reopen this screen.',
+                    style: AppText.caption,
+                  ),
+                ],
+              ),
+            )
           else
             GridView.count(
               crossAxisCount: 2,
@@ -1145,6 +1143,27 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
   String _method = 'cod';
 
   @override
+  void initState() {
+    super.initState();
+    for (final c in [_name, _phone, _address, _city]) {
+      c.addListener(_revalidate);
+    }
+  }
+
+  bool get _detailsValid {
+    final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
+    return _name.text.trim().isNotEmpty &&
+        digits.length >= 8 &&
+        _address.text.trim().isNotEmpty;
+  }
+
+  void _revalidate() {
+    if (_formError != null && _detailsValid) {
+      setState(() => _formError = null);
+    }
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
@@ -1239,10 +1258,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
             const SizedBox(height: Insets.lg),
             FilledButton(
               onPressed: () {
-                final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
-                if (_name.text.trim().isEmpty ||
-                    digits.length < 8 ||
-                    _address.text.trim().isEmpty) {
+                if (!_detailsValid) {
                   setState(() => _formError =
                       AppLocalizations.of(context).checkoutFormError);
                   return;

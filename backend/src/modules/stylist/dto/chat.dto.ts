@@ -24,4 +24,13 @@ export class ChatDto {
   @IsOptional()
   @IsIn(['ar', 'en'])
   language?: 'ar' | 'en';
+
+  /**
+   * Ids of the outfit currently on the user's card (v4.2). "Swap the shoes"
+   * only makes sense against what the user is looking at; the client sends
+   * these so the backend can change exactly one slot.
+   */
+  @IsOptional()
+  @IsArray()
+  currentItemIds?: string[];
 }

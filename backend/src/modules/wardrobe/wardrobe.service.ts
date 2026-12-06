@@ -189,7 +189,9 @@ export class WardrobeService {
       material: b.material || 'Cotton',
       season: b.season || 'All Season',
       formality: b.formality || 'Casual',
-      gender: b.gender || null,
+      // Never empty: recommendations drop items without a gender, so an item
+      // the analysis could not read (or added by hand) is stored as Unisex.
+      gender: b.gender || 'Unisex',
       pattern: b.pattern || 'Plain',
       // `brand` is a relation to the `brands` table, not free text: assigning a
       // string here writes `brandId = ''` and fails the foreign key. A typed

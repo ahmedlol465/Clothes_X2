@@ -135,6 +135,36 @@ export class StylistConversationService {
       .map((row) => ({ fromUser: row.role === 'user', text: row.content }));
   }
 
+  /**
+   * The item ids of the most recent outfit shown in this conversation (or in
+   * any of the user's threads when no key is given). Lets a "swap the shoes"
+   * turn know what is on the card even when the client did not send it.
+   */
+  async recallLastOutfitIds(
+    userId: string,
+    conversationId?: string | null,
+  ): Promise<string[]> {
+    const conversations = await this.conversationRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+      take: 40,
+    });
+    const selected = conversationId
+      ? conversations.filter((row) => this.keyOf(row) === conversationId)
+      : conversations;
+    if (selected.length === 0) return [];
+    const interactions = await this.interactionRepo.find({
+      where: { conversationId: In(selected.map((row) => row.id)) },
+      order: { createdAt: 'DESC' },
+      take: 60,
+    });
+    for (const row of interactions) {
+      const ids = (row as any).referencedItemIds;
+      if (Array.isArray(ids) && ids.length >= 2) return ids.map(String);
+    }
+    return [];
+  }
+
   /** Lists conversations for a user (most recent first). */
   async listConversations(userId: string, limit = 40): Promise<{
     turns: { id: string; userId: string; conversationId: string | null; at: string; message: string; reply: string; itemIds: string[] }[];

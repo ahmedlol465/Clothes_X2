@@ -48,7 +48,7 @@ class SwScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       body: body,
       bottomNavigationBar: bottomBar,

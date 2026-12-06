@@ -174,7 +174,7 @@ class _StylistScreenState extends State<StylistScreen> {
     return SwScreen(
       child: Column(
         children: [
-          const StylistHeader(),
+          StylistHeader(onBack: () => Navigator.of(context).maybePop()),
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.fromLTRB(

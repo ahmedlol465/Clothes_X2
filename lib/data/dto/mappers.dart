@@ -87,6 +87,15 @@ Outfit outfitFromJson(Map<String, dynamic> json) => Outfit(
       itemIds: [
         for (final p in (json['itemIds'] as List? ?? const [])) '$p',
       ],
+      items: [
+        for (final it in (json['items'] as List? ?? const []))
+          if (it is Map)
+            OutfitItem(
+              id: '${it['id'] ?? ''}',
+              name: '${it['name'] ?? ''}',
+              image: '${it['image'] ?? it['imageUrl'] ?? ''}',
+            ),
+      ],
       breakdown: [
         for (final b in (json['breakdown'] as List? ?? const []))
           if (b is Map)
@@ -103,7 +112,13 @@ Outfit outfitFromJson(Map<String, dynamic> json) => Outfit(
       // carried `explanation` (a pieces recap, not a real reason).
       explanation: (json['reason'] ?? json['explanation']) as String?,
       favorite: json['favorite'] == true,
-      completeness: (json['completeness'] as num?)?.toDouble(),
+      // Accept both shapes: older backends send the ratio as a number,
+      // scoring.scoreOutfit sends { ratio, filled, required }.
+      completeness: switch (json['completeness']) {
+        final num n => n.toDouble(),
+        final Map m => (m['ratio'] as num?)?.toDouble(),
+        _ => null,
+      },
       variant: json['variant'] as String?,
       note: json['note'] as String?,
       keptFromOriginal: (json['keptFromOriginal'] as num?)?.toInt(),

@@ -7,6 +7,7 @@ import type { Response } from 'express';
 import { aiEngine, llm, memoryStore } from '../../../common/legacy/legacy-modules';
 
 import { StylistContextService } from './context.service';
+import { resolveChange } from './change-request';
 import { StylistConversationService } from './conversation.service';
 import { detectLanguage } from '../../../language';
 
@@ -128,6 +129,31 @@ export class StylistStreamingService {
           count: 1,
         })[0] ||
         null;
+    }
+
+    // v4.2: a change request must change the card. The streamed prose is
+    // kept, but the outfit is decided deterministically from the wardrobe,
+    // never guessed out of the prose (which in Arabic names no catalog ids).
+    // The final `done.reply` carries an appended note stating exactly what
+    // the card now shows - or why it stayed - so the text can never claim a
+    // change that did not happen.
+    const currentIds =
+      Array.isArray(body?.currentItemIds) && body.currentItemIds.length
+        ? body.currentItemIds.map(String)
+        : await this.conversationService.recallLastOutfitIds(
+            userId,
+            conversationId,
+          );
+    const change = resolveChange(
+      this.contextService,
+      ctx,
+      message,
+      currentIds,
+      language,
+    );
+    if (change.requested) {
+      ctx.outfit = change.outfit || null;
+      if (change.note) text = `${text}\n\n${change.note}`;
     }
 
     const outfit = ctx.outfit || null;

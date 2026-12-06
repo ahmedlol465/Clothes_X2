@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/aurora_backdrop.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
@@ -8,9 +9,9 @@ import 'app_typography.dart';
 /// Assembles the Material [ThemeData] from the design tokens.
 abstract final class AppTheme {
   static ThemeData build() {
-    const scheme = ColorScheme.light(
+    const scheme = ColorScheme.dark(
       primary: AppColors.primary,
-      onPrimary: Colors.white,
+      onPrimary: AppColors.onPrimary,
       secondary: AppColors.primaryMid,
       onSecondary: Colors.white,
       surface: AppColors.surface,
@@ -22,13 +23,21 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: AuroraTransitions(),
+        TargetPlatform.iOS: AuroraTransitions(),
+        TargetPlatform.linux: AuroraTransitions(),
+        TargetPlatform.macOS: AuroraTransitions(),
+        TargetPlatform.windows: AuroraTransitions(),
+        TargetPlatform.fuchsia: AuroraTransitions(),
+      }),
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.background,
+      scaffoldBackgroundColor: Colors.transparent,
       splashFactory: InkSparkle.splashFactory,
       fontFamily: AppFonts.sans,
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: AppColors.primary,
-        selectionColor: Color(0x335E4B8B),
+        selectionColor: Color(0x33E9C58F),
         selectionHandleColor: AppColors.primary,
       ),
       textTheme: TextTheme(
@@ -57,7 +66,7 @@ abstract final class AppTheme {
         centerTitle: false,
         iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 20),
         titleTextStyle: AppText.h4,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
@@ -75,12 +84,12 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onPrimary,
           disabledBackgroundColor: AppColors.border,
           disabledForegroundColor: AppColors.textTertiary,
           minimumSize: const Size.fromHeight(Sizes.buttonHeight),
           shape: const RoundedRectangleBorder(borderRadius: Radii.pillRadius),
-          textStyle: AppText.button.copyWith(color: Colors.white),
+          textStyle: AppText.button.copyWith(color: AppColors.onPrimary),
           elevation: 0,
         ),
       ),
@@ -121,6 +130,40 @@ abstract final class AppTheme {
     return OutlineInputBorder(
       borderRadius: Radii.tileRadius,
       borderSide: BorderSide(color: color, width: width),
+    );
+  }
+}
+
+/// Soft fade + rise + slight scale between screens (new screen glides in, the
+/// old one dims back).
+class AuroraTransitions extends PageTransitionsBuilder {
+  const AuroraTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.25, 1, curve: Curves.easeOutCubic),
+    );
+    final back = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: const Interval(0, 0.5, curve: Curves.easeOut),
+    );
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0, end: 1).animate(curved),
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(curved),
+        child: FadeTransition(
+          opacity: Tween<double>(begin: 1, end: 0).animate(back),
+          child: AuroraBackdrop(child: child),
+        ),
+      ),
     );
   }
 }

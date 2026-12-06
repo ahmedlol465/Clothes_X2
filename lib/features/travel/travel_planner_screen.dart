@@ -56,7 +56,7 @@ class _TravelPlannerScreenState extends State<TravelPlannerScreen> {
       listenable: widget._plannerController,
       builder: (context, _) {
         final items = widget._plannerController.packing;
-        final groups = _groupsFor(items.length);
+        final groups = _groupsFor(items);
         return SwScreen(
           scroll: true,
           padding: const EdgeInsets.only(bottom: Insets.xxl),
@@ -128,17 +128,31 @@ class _TravelPlannerScreenState extends State<TravelPlannerScreen> {
                     for (final (group, indices) in groups) ...[
                       Text('$group (${indices.length})', style: AppText.h4),
                       const SizedBox(height: Insets.md),
-                      _PackingRow(
-                        entries: [
-                          for (final i in indices)
-                            if (i < items.length)
-                              PackingEntry(
-                                name: items[i].name,
-                                image: items[i].image,
-                                packed: _packed.contains(i),
-                              ),
-                        ],
-                      ),
+                      for (var start = 0; start < indices.length; start += 2)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Insets.md),
+                          child: _PackingRow(
+                            entries: [
+                              for (final i in indices.skip(start).take(2))
+                                PackingEntry(
+                                  name: items[i].name,
+                                  image: items[i].image,
+                                  packed: _packed.contains(i),
+                                ),
+                            ],
+                            onTapEntry: (pos) {
+                              final flat =
+                                  indices.skip(start).take(2).elementAt(pos);
+                              setState(() {
+                                if (_packed.contains(flat)) {
+                                  _packed.remove(flat);
+                                } else {
+                                  _packed.add(flat);
+                                }
+                              });
+                            },
+                          ),
+                        ),
                       const SizedBox(height: Insets.lg),
                     ],
                   ],
@@ -151,20 +165,32 @@ class _TravelPlannerScreenState extends State<TravelPlannerScreen> {
     );
   }
 
-  /// Splits the live packing list into the same 2-per-row groups.
-  static List<(String, List<int>)> _groupsFor(int length) {
-    const names = ['Tops', 'Bottoms', 'Shoes', 'Accessories'];
-    final groups = <(String, List<int>)>[];
-    var i = 0, g = 0;
-    while (i < length) {
-      final take = (i + 2 <= length) ? 2 : length - i;
-      groups.add((g < names.length ? names[g] : 'More', [
-        for (var k = 0; k < take; k++) i + k,
-      ]));
-      i += take;
-      g++;
+  /// Groups the packing list by each item's real category. Used to chunk
+  /// items positionally (first pair = "Tops", next = "Bottoms", ...), which
+  /// mislabeled everything the moment the backend ordered items differently.
+  static List<(String, List<int>)> _groupsFor(List<PackingEntry> items) {
+    const names = ['Tops', 'Bottoms', 'Shoes', 'Outerwear', 'Accessories'];
+    final byGroup = <String, List<int>>{};
+    for (var i = 0; i < items.length; i++) {
+      byGroup.putIfAbsent(_groupOf(items[i].category), () => []).add(i);
     }
-    return groups;
+    return [
+      for (final name in names)
+        if (byGroup.remove(name) case final indices?) (name, indices),
+      // Unknown categories keep their items visible under their own label.
+      for (final entry in byGroup.entries) (entry.key, entry.value),
+    ];
+  }
+
+  static String _groupOf(String category) {
+    final c = category.trim().toLowerCase();
+    if (c.contains('top')) return 'Tops';
+    if (c.contains('bottom')) return 'Bottoms';
+    if (c.contains('shoe')) return 'Shoes';
+    if (c.contains('outerwear')) return 'Outerwear';
+    if (c.contains('accessor')) return 'Accessories';
+    if (c.contains('dress')) return 'Dresses';
+    return category.trim().isEmpty ? 'Other' : category.trim();
   }
 }
 
@@ -239,9 +265,10 @@ class _ForecastStrip extends StatelessWidget {
 
 /// Two column list of packed garments with a checkmark toggle.
 class _PackingRow extends StatelessWidget {
-  const _PackingRow({required this.entries});
+  const _PackingRow({required this.entries, this.onTapEntry});
 
   final List<PackingEntry> entries;
+  final ValueChanged<int>? onTapEntry;
 
   @override
   Widget build(BuildContext context) {
@@ -250,7 +277,12 @@ class _PackingRow extends StatelessWidget {
       children: [
         for (var i = 0; i < entries.length; i++) ...[
           if (i > 0) const SizedBox(width: Insets.md),
-          Expanded(child: _PackingCell(entry: entries[i])),
+          Expanded(
+            child: _PackingCell(
+              entry: entries[i],
+              onTap: onTapEntry == null ? null : () => onTapEntry!(i),
+            ),
+          ),
         ],
       ],
     );
@@ -258,13 +290,15 @@ class _PackingRow extends StatelessWidget {
 }
 
 class _PackingCell extends StatelessWidget {
-  const _PackingCell({required this.entry});
+  const _PackingCell({required this.entry, this.onTap});
 
   final PackingEntry entry;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return SwCard(
+      onTap: onTap,
       padding: const EdgeInsets.all(Insets.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,18 +318,22 @@ class _PackingCell extends StatelessWidget {
           const SizedBox(height: 2),
           Row(
             children: [
-              const SwIconView(
-                SwIcon.check,
+              SwIconView(
+                entry.packed ? SwIcon.check : SwIcon.plus,
                 size: 11,
-                color: AppColors.success,
+                color: entry.packed
+                    ? AppColors.success
+                    : AppColors.textTertiary,
                 strokeWidth: 2.4,
               ),
               const SizedBox(width: 3),
               Text(
-                'Packed',
+                entry.packed ? 'Packed' : 'Tap to pack',
                 style: AppText.caption.copyWith(
                   fontSize: 10,
-                  color: AppColors.success,
+                  color: entry.packed
+                      ? AppColors.success
+                      : AppColors.textTertiary,
                 ),
               ),
             ],

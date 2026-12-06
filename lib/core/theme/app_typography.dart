@@ -5,10 +5,10 @@ import 'app_colors.dart';
 /// Font families used across the app.
 abstract final class AppFonts {
   /// High contrast serif used for every headline and the wordmark.
-  static const String serif = 'PlayfairDisplay';
+  static const String serif = 'Bricolage';
 
   /// Neutral sans used for body copy, labels and controls.
-  static const String sans = 'Inter';
+  static const String sans = 'Manrope';
 }
 
 /// Builds a [TextStyle] that drives the `wght` axis of a variable font.

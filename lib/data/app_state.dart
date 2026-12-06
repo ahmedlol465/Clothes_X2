@@ -286,8 +286,13 @@ class AppState extends ChangeNotifier {
       streamStylist(
     String message, {
     required void Function(String partial) onDelta,
+    List<String>? currentItemIds,
   }) =>
-      _stylist.stream(message, onDelta: onDelta);
+      _stylist.stream(
+        message,
+        onDelta: onDelta,
+        currentItemIds: currentItemIds,
+      );
   Future<OutfitMatch?> matchOutfitPhoto({
     List<int>? bytes,
     String? dataUrl,

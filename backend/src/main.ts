@@ -22,6 +22,8 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
   const app = await NestFactory.create(AppModule, { bufferLogs: false, rawBody: true });
+  (app.getHttpAdapter().getInstance() as any).set("trust proxy", true);
+  (app as any).useBodyParser("json", { limit: "25mb" });
 
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
 

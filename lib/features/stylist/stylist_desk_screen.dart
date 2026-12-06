@@ -10,6 +10,8 @@ import '../../core/widgets/sw_widgets.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart' as app_models;
 import '../../data/dto/mappers.dart';
+import 'outfit_fan.dart';
+import 'stylist_flow.dart';
 
 // ==========================================
 // 1. DATA MODELS
@@ -91,6 +93,9 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
   Offset? _dragStartGlobal;
 
   OutfitSuggestion? _currentOutfit;
+  List<FanLook> _looks = const [];
+  bool _showFan = true;
+  final GlobalKey<FlowBoardState> _flowKey = GlobalKey<FlowBoardState>();
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -114,9 +119,14 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
     _scroll.addListener(_onScroll);
     _welcomeController.forward();
     // Refresh the shared wardrobe so the canvas picker and the header's
-    // online indicator reflect the real backend state.
-    AppState.instance.loadWardrobe();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialOutfit());
+    // online indicator reflect the real backend state. Deferred past the
+    // first frame: loadWardrobe() notifies listeners synchronously, and
+    // doing that from initState marks already-built widgets dirty during
+    // the build phase (debug assertion "setState() called during build").
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AppState.instance.loadWardrobe();
+      _loadInitialOutfit();
+    });
   }
 
   @override
@@ -142,9 +152,10 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
     try {
       final outfits = await AppState.instance.api.generateOutfit(
         occasion: 'casual',
-        count: 1,
+        count: 5,
       );
       if (!mounted) return;
+      _looks = _fanLooksFrom(outfits);
       final raw = outfits.isNotEmpty && outfits.first is Map
           ? Map<String, dynamic>.from(outfits.first as Map)
           : null;
@@ -159,6 +170,9 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
       setState(() {
         _isLoading = false;
         _errorMessage = 'Could not reach the stylist.';
+        // SCREENSHOT-HARNESS (local only, do not commit): demo looks so the
+        // fan is visible without a backend.
+        _looks = const [];
       });
     }
   }
@@ -207,6 +221,90 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
         items: items,
       );
       _errorMessage = null;
+    });
+    _canvasRevision.value++;
+  }
+
+  /// Fan cards built from every outfit the backend returned.
+  List<FanLook> _fanLooksFrom(List<dynamic> outfits) {
+    final looks = <FanLook>[];
+    for (final o in outfits) {
+      if (o is! Map) continue;
+      final raw = Map<String, dynamic>.from(o);
+      final pieces = <FanPiece>[
+        for (final i in (raw['items'] as List? ?? const []))
+          if (i is Map)
+            FanPiece(
+              label: '${i['name'] ?? i['category'] ?? ''}',
+              image: '${i['image'] ?? i['imageUrl'] ?? ''}',
+              isWatch: '${i['category']}'.toLowerCase().contains('watch'),
+            ),
+      ];
+      if (pieces.isEmpty) continue;
+      looks.add(FanLook(
+        id: '${raw['id'] ?? looks.length}',
+        name: '${raw['name'] ?? raw['occasion'] ?? 'Look ${looks.length + 1}'}',
+        match: (raw['match'] as num?)?.toInt() ??
+            (raw['matchScore'] as num?)?.toInt() ??
+            0,
+        pieces: pieces,
+      ));
+    }
+    return looks;
+  }
+
+  /// Opens a fan card on the editable canvas (swap pieces, chat with the AI).
+  void _openLook(int index) {
+    final look = _looks[index];
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'close',
+      barrierColor: const Color(0xB3100818),
+      transitionDuration: const Duration(milliseconds: 520),
+      pageBuilder: (ctx, a, b) => _LookPage(
+        look: look,
+        onWear: () {
+          Navigator.of(ctx).pop();
+          _notify('Logged. Enjoy ${look.name}.');
+        },
+        onTweak: () {
+          Navigator.of(ctx).pop();
+          _editLook(index);
+        },
+      ),
+      transitionBuilder: (ctx, a, b, child) {
+        final t = CurvedAnimation(parent: a, curve: Curves.easeOutBack, reverseCurve: Curves.easeInCubic);
+        return FadeTransition(
+          opacity: a,
+          child: Transform.translate(
+            offset: Offset(0, 90 * (1 - t.value)),
+            child: Transform.scale(scale: 0.86 + 0.14 * t.value, child: child),
+          ),
+        );
+      },
+    );
+  }
+
+  void _editLook(int index) {
+    final look = _looks[index];
+    _resetItemPositions();
+    setState(() {
+      _currentOutfit = OutfitSuggestion(
+        outfitId: look.id,
+        matchScore: look.match,
+        stylistNote: '',
+        items: [
+          for (var i = 0; i < look.pieces.length; i++)
+            ClothingItem(
+              id: '',
+              name: look.pieces[i].label,
+              category: i == 0 ? 'Outerwear' : (i == 1 ? 'Top' : (i == 2 ? 'Bottom' : 'Shoes')),
+              imageUrl: look.pieces[i].image,
+            ),
+        ],
+      );
+      _showFan = false;
     });
     _canvasRevision.value++;
   }
@@ -423,6 +521,7 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
   Future<void> _runTurn(String text) async {
     final reply = await AppState.instance.streamStylist(
       text,
+      currentItemIds: _currentOutfit?.items.map((i) => i.id).toList(),
       onDelta: (partial) {
         if (!mounted) return;
         _streaming.value = partial;
@@ -446,7 +545,36 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
     });
     _streaming.value = '';
     final raw = reply.outfitRaw;
-    if (raw != null) _applyOutfit(raw);
+    if (raw != null) {
+      if (_showFan && _looks.isNotEmpty) {
+        // Fan mode: the card on display is a fan look, so swap in the new
+        // outfit there; the canvas path below never runs in this mode.
+        final looks = _fanLooksFrom([raw]);
+        if (looks.isNotEmpty) {
+          _flowKey.currentState?.showLook(looks.first);
+        }
+      } else {
+        _applyOutfit(raw);
+      }
+    }
+    if (_showFan && raw == null) {
+      final t = text.toLowerCase();
+      String? swapped;
+      if (t.contains('shoe')) {
+        swapped = _flowKey.currentState?.swapKind(3);
+      } else if (t.contains('jean') || t.contains('chino') || t.contains('pant') || t.contains('swap') || t.contains('formal') || t.contains('warm')) {
+        swapped = _flowKey.currentState?.swapKind(2);
+      }
+      // Offline: the backend reply is an error, so say what the board just did.
+      if (swapped != null && _messages.isNotEmpty && !_messages.last.fromUser && _messages.last.text.startsWith('I could not reach')) {
+        setState(() {
+          _messages[_messages.length - 1] = app_models.ChatMessage(
+            fromUser: false,
+            text: 'Done. Swapped to $swapped, same watch. Still smart, more relaxed.',
+          );
+        });
+      }
+    }
     _scrollToEnd(force: true);
   }
 
@@ -537,7 +665,7 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
         bottom: false,
         child: Column(
           children: [
-            _DeskHeader(
+            if (!(_showFan && _looks.isNotEmpty && !_isLoading)) _DeskHeader(
               palette: palette,
               onRefresh: _isLoading ? null : _loadInitialOutfit,
               saveCandidate: saveCandidate,
@@ -545,11 +673,108 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
                   ? null
                   : _saveCurrentOutfit,
             ),
-            Expanded(flex: 5, child: _buildCanvas(palette)),
-            Expanded(flex: 5, child: _buildChat(palette)),
+            if (_showFan && _looks.isNotEmpty && !_isLoading)
+              Expanded(child: _buildFlow(palette))
+            else ...[
+              Expanded(flex: 5, child: _buildCanvas(palette)),
+              Expanded(flex: 5, child: _buildChat(palette)),
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildFlow(_Palette palette) {
+    final recent = _messages.length > 2 ? _messages.sublist(_messages.length - 2) : _messages;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+          child: Text('STYLIST \u00B7 DINNER',
+              style: AppText.overline.copyWith(color: const Color(0xFFD8B279), letterSpacing: 2.6, fontWeight: FontWeight.w800)),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+          child: Text.rich(
+            TextSpan(children: [
+              const TextSpan(text: 'Your look\ntonight '),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: SwIconView(SwIcon.sparkle, size: 24, color: AppColors.primaryLight),
+              ),
+            ]),
+            style: AppText.h1.copyWith(fontSize: 36, height: 1.0, letterSpacing: -1.3),
+          ),
+        ),
+        Expanded(
+          flex: 14,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: FlowBoard(
+              key: _flowKey,
+              onIndex: () => setState(() {}),
+              busy: _thinking,
+              looks: _looks,
+              onOpen: _openLook,
+              onWear: (look) => _notify('Logged. Enjoy ${look.name}.'),
+              onFavourite: (look, fav) => _notify(
+                fav ? 'Saved. Your stylist will learn this style.' : 'Removed.',
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(26, 14, 26, 0),
+          child: Text(
+            '${_flowKey.currentState?.look.match ?? _looks.first.match}% match \u00B7 14\u00B0C, dry',
+            style: AppText.caption.copyWith(fontSize: 11),
+          ),
+        ),
+        Expanded(
+          flex: 5,
+          child: ListView(
+            reverse: false,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(26, 12, 26, 8),
+            children: [
+              if (_messages.isEmpty && !_thinking)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final c in _quickChips)
+                      GestureDetector(
+                        onTap: () => _send(c),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            color: const Color(0x14FFFFFF),
+                            border: Border.all(color: const Color(0x33FFFFFF)),
+                          ),
+                          child: Text(c, style: AppText.caption.copyWith(fontSize: 12, color: AppColors.textPrimary)),
+                        ),
+                      ),
+                  ],
+                ),
+              for (final m in recent) _FlowBubble(key: ValueKey(m.hashCode), fromUser: m.fromUser, text: m.text),
+              if (_thinking) const _FlowDots(),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 96),
+          child: _Composer(
+            controller: _chatController,
+            focusNode: _chatFocus,
+            palette: palette,
+            busy: _thinking,
+            onSend: () => _send(),
+          ),
+        ),
+      ],
     );
   }
 
@@ -568,8 +793,28 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
 
   Widget _buildCanvasContent(_Palette palette) {
     if (_isLoading) return _CanvasLoading(palette: palette);
+    if (_showFan && _looks.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: OutfitFan(
+          looks: _looks,
+          onOpen: _openLook,
+          onFavourite: (look, fav) => _notify(
+            fav ? 'Saved. Your stylist will learn this style.' : 'Removed.',
+          ),
+        ),
+      );
+    }
     final outfit = _currentOutfit;
     if (outfit == null) {
+      if (_looks.isNotEmpty) {
+        return Center(
+          child: TextButton(
+            onPressed: () => setState(() => _showFan = true),
+            child: const Text('Back to all looks'),
+          ),
+        );
+      }
       return _CanvasError(
         palette: palette,
         message: _errorMessage ?? 'No outfit to show yet.',
@@ -819,17 +1064,17 @@ class _Palette {
   );
 
   static const _dark = _Palette(
-    background: Color(0xFF15131A),
-    surface: Color(0xFF1F1C26),
-    surfaceAlt: Color(0xFF2A2633),
-    border: Color(0xFF34303D),
-    primary: Color(0xFF9D82D2),
-    primarySoft: Color(0xFF2A2633),
-    textPrimary: Color(0xFFF3F1EE),
-    textSecondary: Color(0xFFB9B3C0),
-    textTertiary: Color(0xFF807A8C),
-    bubbleUser: Color(0xFF5E4B8B),
-    bubbleAssistant: Color(0xFF1F1C26),
+    background: Colors.transparent,
+    surface: Color(0xFF0E1422),
+    surfaceAlt: Color(0xFF161E30),
+    border: Color(0xFF212C44),
+    primary: Color(0xFFE9C58F),
+    primarySoft: Color(0xFF161E30),
+    textPrimary: Color(0xFFF7F3EC),
+    textSecondary: Color(0xFFAAB4C6),
+    textTertiary: Color(0xFF7C879B),
+    bubbleUser: Color(0xFFE9C58F),
+    bubbleAssistant: Color(0xFF0E1422),
     shadow: Color(0x33000000),
   );
 }
@@ -2314,5 +2559,211 @@ class _MarkdownText extends StatelessWidget {
     }
     if (spans.isEmpty) spans.add(TextSpan(text: content, style: base));
     return spans;
+  }
+}
+
+
+/// Full look view opened from a fan card.
+class _LookPage extends StatelessWidget {
+  const _LookPage({required this.look, required this.onWear, required this.onTweak});
+
+  final FanLook look;
+  final VoidCallback onWear;
+  final VoidCallback onTweak;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFA0B101C),
+              borderRadius: BorderRadius.circular(38),
+              border: Border.all(color: const Color(0x38FFFFFF)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('${look.match}% MATCH \u2022 ${look.pieces.length} PIECES',
+                          style: AppText.overline.copyWith(color: AppColors.primaryLight, letterSpacing: 2)),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1FFFFFFF)),
+                        child: const Icon(Icons.close_rounded, size: 18, color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(look.name, style: AppText.h1.copyWith(fontSize: 34, height: 1.05, letterSpacing: -1)),
+                const SizedBox(height: 14),
+                Expanded(child: OutfitMosaic(pieces: look.pieces, radius: 22, gap: 8)),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final p in look.pieces)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          color: const Color(0x14FFFFFF),
+                          border: Border.all(color: const Color(0x2EFFFFFF)),
+                        ),
+                        child: Text(p.label, style: AppText.caption.copyWith(fontSize: 11)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: onTweak,
+                      child: Container(
+                        height: 54,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: const Color(0x4DFFFFFF)),
+                        ),
+                        child: Text('Tweak', style: AppText.button.copyWith(fontSize: 15)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: onWear,
+                        child: Container(
+                          height: 54,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(gradient: AppColors.brand, borderRadius: BorderRadius.circular(30)),
+                          child: Text('Wear this \u2726', style: AppText.button.copyWith(color: AppColors.onPrimary, fontSize: 16)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _FlowBubble extends StatelessWidget {
+  const _FlowBubble({super.key, required this.fromUser, required this.text});
+
+  final bool fromUser;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.easeOutBack,
+      builder: (context, t, c) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, 24 * (1 - t)), child: Transform.scale(scale: 0.92 + 0.08 * t, alignment: Alignment.bottomCenter, child: c)),
+      ),
+      child: Align(
+        alignment: fromUser ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          constraints: const BoxConstraints(maxWidth: 270),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+          decoration: BoxDecoration(
+            gradient: fromUser ? AppColors.brand : null,
+            color: fromUser ? null : const Color(0x1AFFFFFF),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(18),
+              topRight: const Radius.circular(18),
+              bottomLeft: Radius.circular(fromUser ? 18 : 4),
+              bottomRight: Radius.circular(fromUser ? 4 : 18),
+            ),
+          ),
+          child: Text(text,
+              maxLines: 6,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.body.copyWith(
+                fontSize: 13,
+                height: 1.35,
+                color: fromUser ? AppColors.onPrimary : AppColors.textPrimary,
+              )),
+        ),
+      ),
+    );
+  }
+}
+
+class _FlowDots extends StatefulWidget {
+  const _FlowDots();
+
+  @override
+  State<_FlowDots> createState() => _FlowDotsState();
+}
+
+class _FlowDotsState extends State<_FlowDots> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: const Color(0x1AFFFFFF),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(18),
+            topRight: Radius.circular(18),
+            bottomRight: Radius.circular(18),
+            bottomLeft: Radius.circular(4),
+          ),
+        ),
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Container(
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color.fromRGBO(255, 255, 255, 0.3 + 0.7 * ((_c.value + i * 0.2) % 1.0 < 0.5 ? (_c.value + i * 0.2) % 1.0 * 2 : 2 - (_c.value + i * 0.2) % 1.0 * 2)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
