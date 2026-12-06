@@ -47,11 +47,6 @@ class OutfitsController extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       _status.markOffline(e);
-      // SCREENSHOT-HARNESS (local only, do not commit): demo saved outfits.
-      if (saved.isEmpty) {
-        saved = const <Outfit>[];
-        notifyListeners();
-      }
     }
   }
 

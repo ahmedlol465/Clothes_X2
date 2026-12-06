@@ -15,9 +15,6 @@ import '../../data/controllers/wardrobe_controller.dart';
 import 'add_clothing_shared.dart';
 import 'widgets.dart';
 
-/// Preview-only: `--dart-define=SW_DEMO=true` fakes the analysis step offline.
-const bool kSwDemo = bool.fromEnvironment('SW_DEMO');
-
 /// Frame 9 — real Add Clothes flow (spec §4.4):
 /// Take Photo / Gallery / Upload Multiple all pick real device photos,
 /// each photo is uploaded (`POST /wardrobe/upload`) and analyzed on its
@@ -160,24 +157,6 @@ class _AddClothingScreenState extends State<AddClothingScreen> {
       photo.error = null;
     });
     try {
-      if (kSwDemo) {
-        await Future<void>.delayed(Duration(milliseconds: 1600 + (index % 3) * 700));
-        if (!mounted) return;
-        const names = ['White Oxford Shirt', 'Blue Denim Jeans', 'Navy Blazer', 'Beige Chinos', 'White Sneakers', 'Knit Sweater', 'Suede Jacket', 'Black Loafers'];
-        const cats = ['Tops', 'Bottoms', 'Outerwear', 'Bottoms', 'Shoes', 'Tops', 'Outerwear', 'Shoes'];
-        if (index % 7 == 5) {
-          setState(() {
-            photo.phase = Phase.error;
-            photo.error = 'This does not look like clothing.';
-          });
-          return;
-        }
-        setState(() {
-          photo.phase = Phase.ready;
-          photo.analysis = {'suggestedName': names[index % names.length], 'category': cats[index % cats.length]};
-        });
-        return;
-      }
       final staged = await widget._wardrobeController.stagePhoto(
         filename: photo.filename,
         bytes: photo.bytes,

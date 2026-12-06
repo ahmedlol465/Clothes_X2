@@ -170,9 +170,6 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
       setState(() {
         _isLoading = false;
         _errorMessage = 'Could not reach the stylist.';
-        // SCREENSHOT-HARNESS (local only, do not commit): demo looks so the
-        // fan is visible without a backend.
-        _looks = const [];
       });
     }
   }
