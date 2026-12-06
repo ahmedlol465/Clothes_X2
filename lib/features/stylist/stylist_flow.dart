@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/app_state.dart';
-import '../../data/assets.dart';
 import 'outfit_fan.dart';
 
 /// The Aurora stylist board: glass box, five pieces that pop in one by one,
@@ -39,6 +38,10 @@ class FlowBoardState extends State<FlowBoard> with TickerProviderStateMixin {
   int _dir = 1;
   final Set<String> _fav = {};
   final Map<String, Map<int, FanPiece>> _swaps = {};
+
+  /// Looks whose pieces were swapped here. The match score belongs to the set
+  /// the engine scored, so it is no longer shown once a piece is replaced.
+  final Set<String> _swapped = {};
   late final AnimationController _glow = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1500),
@@ -73,6 +76,9 @@ class FlowBoardState extends State<FlowBoard> with TickerProviderStateMixin {
 
   FanLook get look => widget.looks[_index.clamp(0, widget.looks.length - 1)];
 
+  /// True when the pieces on the board no longer match the scored outfit.
+  bool get lookIsCustom => _swapped.contains(look.id);
+
   List<FanPiece> get _pieces {
     final l = look;
     final sw = _swaps[l.id] ?? const {};
@@ -104,18 +110,15 @@ class FlowBoardState extends State<FlowBoard> with TickerProviderStateMixin {
         if (_kind(w.name, w.category) == kind && w.name != cur[idx].label)
           FanPiece(label: w.name, image: w.image),
     ];
-    if (alts.isEmpty) {
-      if (kind == 2) {
-        alts.add(const FanPiece(label: 'Dark jeans', image: Img.jeansBlue));
-      } else {
-        return null;
-      }
-    }
+    // Nothing of that kind left in the wardrobe: say so instead of dropping in
+    // a bundled stand-in garment.
+    if (alts.isEmpty) return null;
     final key = '${look.id}-$idx';
     final n = _cycle[key] = (_cycle[key] ?? -1) + 1;
     final alt = alts[n % alts.length];
     setState(() {
       (_swaps[look.id] ??= {})[idx] = alt;
+      _swapped.add(look.id);
       _glowIdx = idx;
       _lastLabel = alt.label;
     });

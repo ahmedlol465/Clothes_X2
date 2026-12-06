@@ -725,7 +725,9 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
         Padding(
           padding: const EdgeInsets.fromLTRB(26, 14, 26, 0),
           child: Text(
-            '${_flowKey.currentState?.look.match ?? _looks.first.match}% match \u00B7 14\u00B0C, dry',
+            (_flowKey.currentState?.lookIsCustom ?? false)
+                ? 'Custom look - not scored'
+                : '${_flowKey.currentState?.look.match ?? _looks.first.match}% match',
             style: AppText.caption.copyWith(fontSize: 11),
           ),
         ),
