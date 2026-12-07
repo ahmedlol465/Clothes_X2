@@ -170,9 +170,6 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
       setState(() {
         _isLoading = false;
         _errorMessage = 'Could not reach the stylist.';
-        // SCREENSHOT-HARNESS (local only, do not commit): demo looks so the
-        // fan is visible without a backend.
-        _looks = const [];
       });
     }
   }
@@ -728,7 +725,9 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
         Padding(
           padding: const EdgeInsets.fromLTRB(26, 14, 26, 0),
           child: Text(
-            '${_flowKey.currentState?.look.match ?? _looks.first.match}% match \u00B7 14\u00B0C, dry',
+            (_flowKey.currentState?.lookIsCustom ?? false)
+                ? 'Custom look - not scored'
+                : '${_flowKey.currentState?.look.match ?? _looks.first.match}% match',
             style: AppText.caption.copyWith(fontSize: 11),
           ),
         ),
