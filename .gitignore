@@ -118,3 +118,4 @@ vision-update-*
 android/key.properties
 *.jks
 *.keystore
+android/build/
