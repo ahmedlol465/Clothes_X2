@@ -29,7 +29,7 @@ function hit(mw: any, ip: string, path: string, statusCode = 200) {
 
 describe('rate limiter', () => {
   it('does not count successful sign-ins, only failed ones, per IP', () => {
-    const t = 0;
+    let t = 0;
     const { middleware } = createRateLimiter(() => t);
     // Signing in and out repeatedly in front of someone must never lock the account.
     for (let i = 0; i < 25; i++) {
@@ -51,7 +51,7 @@ describe('rate limiter', () => {
   });
 
   it('matches rules under the /api prefix the app is served from', () => {
-    const t = 0;
+    let t = 0;
     const { middleware } = createRateLimiter(() => t);
     for (let i = 0; i < 10; i++) {
       expect(hit(middleware, '1.1.1.1', '/api/auth/login', 401).passed).toBe(true);
