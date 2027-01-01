@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/sw_toast.dart';
+
 import '../../app.dart';
 import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
@@ -418,8 +420,5 @@ class _OrDivider extends StatelessWidget {
   }
 }
 
-void _toast(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
+void _toast(BuildContext context, String message) =>
+    showSwToast(context, message);

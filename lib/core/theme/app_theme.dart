@@ -79,7 +79,9 @@ abstract final class AppTheme {
         contentTextStyle: AppText.body.copyWith(color: Colors.white),
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(borderRadius: Radii.tileRadius),
-        insetPadding: const EdgeInsets.all(Insets.lg),
+        // A toast must clear the floating tab bar (60 high, 14 above the safe
+        // area) so it never lands on the nav or on the control above it.
+        insetPadding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, 92),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

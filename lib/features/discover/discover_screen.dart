@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/sw_toast.dart';
+
 import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -342,8 +344,5 @@ class _CommunityGrid extends StatelessWidget {
       value >= 1000 ? '${(value / 1000).toStringAsFixed(1)}k' : '$value';
 }
 
-void _toast(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
+void _toast(BuildContext context, String message) =>
+    showSwToast(context, message);

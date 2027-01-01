@@ -43,6 +43,10 @@ class NavInsetScope extends InheritedWidget {
   static double spaceOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<NavInsetScope>()?.space ?? 0;
 
+  /// Same value without subscribing, for use in callbacks and toast helpers.
+  static double readOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<NavInsetScope>()?.space ?? 0;
+
   @override
   bool updateShouldNotify(NavInsetScope oldWidget) => space != oldWidget.space;
 }
