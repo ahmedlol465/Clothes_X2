@@ -34,7 +34,23 @@ export const RATE_LIMIT_DEFAULT = envLimit('RATE_LIMIT_DEFAULT', 600);
 /** Endpoints where only a failed response counts against the caller. */
 const FAILURE_ONLY = new Set(['/auth/login']);
 
-function ruleFor(path: string): string | null {
+/**
+ * The rules are written without the API prefix, but the limiter runs as Express
+ * middleware, so `req.path` still carries it (`/api/auth/login`). Matching the
+ * raw path silently missed every rule and left every endpoint on the 600/min
+ * default — including sign-in.
+ */
+const API_PREFIX = `/${String(process.env.API_PREFIX ?? 'api').replace(/^\/+|\/+$/g, '')}`;
+
+function withoutPrefix(path: string): string {
+  if (API_PREFIX !== '/' && path.startsWith(`${API_PREFIX}/`)) {
+    return path.slice(API_PREFIX.length);
+  }
+  return path;
+}
+
+function ruleFor(rawPath: string): string | null {
+  const path = withoutPrefix(rawPath);
   for (const prefix of Object.keys(RATE_LIMIT_RULES)) {
     if (path === prefix || path.startsWith(prefix)) return prefix;
   }

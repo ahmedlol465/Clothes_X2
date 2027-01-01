@@ -50,6 +50,18 @@ describe('rate limiter', () => {
     expect(hit(middleware, '1.1.1.1', '/auth/login', 200).passed).toBe(true);
   });
 
+  it('matches rules under the /api prefix the app is served from', () => {
+    const t = 0;
+    const { middleware } = createRateLimiter(() => t);
+    for (let i = 0; i < 10; i++) {
+      expect(hit(middleware, '1.1.1.1', '/api/auth/login', 401).passed).toBe(true);
+    }
+    const blocked = hit(middleware, '1.1.1.1', '/api/auth/login', 200);
+    expect(blocked.passed).toBe(false);
+    expect(blocked.res.code).toBe(429);
+    expect(blocked.res.headers['X-RateLimit-Limit']).toBe('10');
+  });
+
   it('limits the public cutout endpoint to 60/min and resets after the window', () => {
     let t = 0;
     const { middleware } = createRateLimiter(() => t);
