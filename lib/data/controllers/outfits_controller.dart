@@ -60,17 +60,30 @@ class OutfitsController extends ChangeNotifier {
   Future<void> loadToday({String? occasion}) async {
     occasion ??= todayOccasion;
     todayOccasion = occasion;
-    var outfitsOk = false;
     // One GPS fix feeds both the recommendation and the weather pill so the
-    // outfit is picked for the same weather the card shows.
-    final coords = await currentCoords();
+    // outfit is picked for the same weather the card shows. A slow or refused
+    // fix must not hold the whole screen: after two and a half seconds the
+    // backend's configured city is used instead.
+    ({double lat, double lon})? coords;
     try {
-      final outfits = await _api.recommendedOutfits(
-        occasion: occasion,
-        count: 1,
-        lat: coords?.lat,
-        lon: coords?.lon,
-      );
+      coords = await currentCoords().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      coords = null;
+    }
+
+    // The look and the weather are independent requests; running them one after
+    // the other made the home screen wait for both in sequence.
+    final outfitFuture = _api.recommendedOutfits(
+      occasion: occasion,
+      count: 1,
+      lat: coords?.lat,
+      lon: coords?.lon,
+    );
+    final weatherFuture = _loadLiveWeather(coords);
+
+    var outfitsOk = false;
+    try {
+      final outfits = await outfitFuture;
       if (outfits.isNotEmpty) {
         today = outfitFromJson(
           Map<String, dynamic>.from(outfits.first as Map),
@@ -81,7 +94,7 @@ class OutfitsController extends ChangeNotifier {
       _status.markOffline(e);
     }
     try {
-      final live = await _loadLiveWeather(coords);
+      final live = await weatherFuture;
       if (live != null) weather = live;
       _status.markOnline();
       notifyListeners();
