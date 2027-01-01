@@ -49,6 +49,11 @@ abstract final class ApiConfig {
   /// expires, so a real hang still surfaces promptly.
   static const Duration aiTimeout = Duration(seconds: 45);
 
+  /// The on-model render: the server caps the model call at 45 seconds and then
+  /// falls back to the local collage, so the client waits a little longer than
+  /// that rather than giving up first.
+  static const Duration tryOnTimeout = Duration(seconds: 70);
+
   /// Style/vision analyzes can take up to ~30s on a cold model load, and a
   /// cold ONNX load on a slow disk has been measured at ~65s. The gate verdict
   /// must not be dropped on the shared 8s budget, or a rejected photo would be

@@ -461,7 +461,11 @@ class SmartWardrobeApi {
   /// Today's outfit rendered on a person by Cloudflare Workers AI
   /// (`GET /tryon/daily`); the server itself falls back to the flat-lay
   /// collage when the AI path is unavailable, and caches per outfit.
-  Future<Uint8List?> dailyTryOnBytes() => _client.getBytes('/tryon/daily');
+  /// Today's look on a model. A cache miss renders through the image model,
+  /// which takes tens of seconds, so this uses the long timeout rather than the
+  /// 8 second request default that made every fresh render look like a failure.
+  Future<Uint8List?> dailyTryOnBytes({Duration? timeout}) =>
+      _client.getBytes('/tryon/daily', timeout: timeout ?? ApiConfig.tryOnTimeout);
 
   Future<Map<String, dynamic>> shopRecommended() async =>
       Map<String, dynamic>.from(await _client.get('/shop/recommended'));

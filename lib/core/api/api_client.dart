@@ -71,11 +71,11 @@ class ApiClient {
   ///   `done`  → the assembled turn (reply, outfit, weather, memory, source)
   /// Raw bytes for binary endpoints (e.g. the daily outfit collage).
   /// Returns null on 404 so callers can fall back quietly.
-  Future<Uint8List?> getBytes(String path) async {
+  Future<Uint8List?> getBytes(String path, {Duration? timeout}) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final response = await _http
         .get(uri, headers: _headers)
-        .timeout(ApiConfig.timeout);
+        .timeout(timeout ?? ApiConfig.timeout);
     if (response.statusCode == 404) return null;
     if (response.statusCode >= 400) {
       throw ApiException('Request failed (${response.statusCode}).');

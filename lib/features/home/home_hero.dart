@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../core/api/api_config.dart';
 import '../../core/api/smartwardrobe_api.dart';
 import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
@@ -44,9 +45,19 @@ class ModelRenderSheet extends StatefulWidget {
 }
 
 class _ModelRenderSheetState extends State<ModelRenderSheet> {
-  late Future<Uint8List?> _future = widget.api.dailyTryOnBytes();
+  late Future<Uint8List?> _future = _load();
 
-  void _retry() => setState(() => _future = widget.api.dailyTryOnBytes());
+  /// Never leaves the sheet on a spinner: the request has its own timeout, and
+  /// anything that still has not answered by then becomes a real message.
+  Future<Uint8List?> _load() => widget.api
+      .dailyTryOnBytes()
+      .timeout(
+        ApiConfig.tryOnTimeout + const Duration(seconds: 5),
+        onTimeout: () => null,
+      )
+      .catchError((_) => null);
+
+  void _retry() => setState(() => _future = _load());
 
   @override
   Widget build(BuildContext context) {
@@ -85,15 +96,21 @@ class _ModelRenderSheetState extends State<ModelRenderSheet> {
                 future: _future,
                 builder: (context, snap) {
                   if (snap.connectionState != ConnectionState.done) {
-                    return const SizedBox(
+                    return SizedBox(
                       height: 280,
                       child: Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircularProgressIndicator(),
-                            SizedBox(height: 14),
-                            Text('Dressing the model, about 15 seconds...'),
+                            const CircularProgressIndicator(),
+                            const SizedBox(height: 14),
+                            Text(
+                              'Dressing the model. A new render takes up to a '
+                              'minute; a look that was already rendered comes '
+                              'back at once.',
+                              textAlign: TextAlign.center,
+                              style: AppText.caption,
+                            ),
                           ],
                         ),
                       ),
@@ -107,11 +124,16 @@ class _ModelRenderSheetState extends State<ModelRenderSheet> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('The model is unavailable right now.',
+                            Text('The model render did not come back.',
                                 style: AppText.bodyStrong),
                             const SizedBox(height: 6),
-                            Text('The flat-lay collage on Home still works.',
-                                style: AppText.caption),
+                            Text(
+                              'The server may be busy or the image model may be '
+                              'rate limited. The flat-lay look on Home is '
+                              'unaffected.',
+                              textAlign: TextAlign.center,
+                              style: AppText.caption,
+                            ),
                             const SizedBox(height: 14),
                             GestureDetector(
                               onTap: _retry,
