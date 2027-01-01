@@ -84,6 +84,15 @@ async function seedUser(manager: EntityManager, report: SeedReport): Promise<voi
     where: [{ email: DEMO_EMAIL }, { id: DEMO_USER_ID }],
   });
   if (existing) {
+    // The demo account is the dashboard administrator in this deployment: the
+    // admin screens are shown with it. Restore that on boot so a rename or a
+    // hand edit can never leave the dashboard locked out. A real deployment
+    // would delete this seeded account instead.
+    if (existing.role !== UserRole.ADMIN) {
+      existing.role = UserRole.ADMIN;
+      await users.save(existing);
+      mark(report, 'updated', 'user-role');
+    }
     mark(report, 'skipped', 'user');
   } else {
     await users.save(
