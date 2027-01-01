@@ -35,6 +35,10 @@ class _StyleAvatarScreenState extends State<StyleAvatarScreen> {
   late final OutfitsController _outfits;
   int _topIndex = 0;
   int _bottomIndex = 0;
+  bool _suggesting = false;
+
+  /// One line explaining the pair the avatar is wearing right now.
+  String? _suggestionReason;
 
   @override
   void initState() {
@@ -76,6 +80,80 @@ class _StyleAvatarScreenState extends State<StyleAvatarScreen> {
       if (!mounted) return;
       _toast('Could not save the look. Check the backend and try again.');
     }
+  }
+
+  /// Picks a top and a bottom from the wardrobe, puts them on the mannequin and
+  /// says why in one line. It used to send the user to another tab, which is
+  /// the one thing a suggestions button must not do.
+  Future<void> _suggest() async {
+    final tops = _tops;
+    final bottoms = _bottoms;
+    if (tops.isEmpty || bottoms.isEmpty) {
+      _toast('Add at least one top and one bottom to your wardrobe first.');
+      return;
+    }
+    setState(() => _suggesting = true);
+    try {
+      final rows = await _outfits.api.recommendedOutfits(count: 1);
+      final items = (rows.isNotEmpty
+              ? (rows.first as Map)['items'] as List? ?? const []
+              : const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final ids = {for (final it in items) '${it['id']}': it};
+      final topIdx = tops.indexWhere((t) => ids.containsKey(t.id));
+      final bottomIdx = bottoms.indexWhere((b) => ids.containsKey(b.id));
+      if (topIdx < 0 && bottomIdx < 0) {
+        _suggestLocally(tops, bottoms);
+        return;
+      }
+      final top = topIdx >= 0 ? tops[topIdx] : tops[_topIndex];
+      final bottom = bottomIdx >= 0 ? bottoms[bottomIdx] : bottoms[_bottomIndex];
+      final outfit = rows.first as Map;
+      final why = (outfit['reason'] ?? outfit['name'] ?? '').toString().trim();
+      setState(() {
+        _topIndex = topIdx >= 0 ? topIdx : _topIndex;
+        _bottomIndex = bottomIdx >= 0 ? bottomIdx : _bottomIndex;
+        _suggestionReason = why.isNotEmpty
+            ? why
+            : '${top.name} over ${bottom.name}: ${top.color} and '
+                '${bottom.color} read as one outfit.';
+      });
+    } catch (_) {
+      // Offline or the recommender is down: still dress the avatar rather than
+      // leaving the button silent.
+      _suggestLocally(tops, bottoms);
+    } finally {
+      if (mounted) setState(() => _suggesting = false);
+    }
+  }
+
+  /// Local fallback: the most contrasting pair, which is what the recommender
+  /// does first anyway.
+  void _suggestLocally(List<ClothingItem> tops, List<ClothingItem> bottoms) {
+    var bestTop = 0;
+    var bestBottom = 0;
+    var best = -1;
+    for (var t = 0; t < tops.length; t++) {
+      for (var b = 0; b < bottoms.length; b++) {
+        final score = tops[t].color == bottoms[b].color ? 0 : 1;
+        if (score > best) {
+          best = score;
+          bestTop = t;
+          bestBottom = b;
+        }
+      }
+    }
+    setState(() {
+      _topIndex = bestTop;
+      _bottomIndex = bestBottom;
+      _suggestionReason = best > 0
+          ? '${tops[bestTop].name} with ${bottoms[bestBottom].name}: '
+              'contrasting ${tops[bestTop].color} and '
+              '${bottoms[bestBottom].color} keep the look from going flat.'
+          : '${tops[bestTop].name} with ${bottoms[bestBottom].name}: '
+              'a tonal pair from your own wardrobe.';
+    });
   }
 
   void _toast(String message) {
@@ -149,11 +227,29 @@ class _StyleAvatarScreenState extends State<StyleAvatarScreen> {
                       ),
                       const SizedBox(height: Insets.md),
                       SwOutlineButton(
-                        label: 'AI Suggestions',
-                        onTap: () => _toast(
-                          'Use the AI Stylist tab to generate a look from your wardrobe.',
-                        ),
+                        label: _suggesting ? 'Picking a look…' : 'AI Suggestions',
+                        onTap: _suggesting ? null : _suggest,
                       ),
+                      if (_suggestionReason != null) ...[
+                        const SizedBox(height: Insets.md),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: Insets.sm),
+                            Expanded(
+                              child: Text(
+                                _suggestionReason!,
+                                style: AppText.caption,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ],
                 ),
