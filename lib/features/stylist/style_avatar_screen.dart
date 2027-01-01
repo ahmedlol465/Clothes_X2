@@ -307,7 +307,7 @@ class _FittingRoom extends StatelessWidget {
               right: 0,
               top: 0,
               child: Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Container(
                   margin: const EdgeInsets.all(Insets.md),
                   padding: const EdgeInsets.symmetric(

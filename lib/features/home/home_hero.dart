@@ -325,7 +325,7 @@ class HomeHero extends StatelessWidget {
                   GestureDetector(
                     onTap: onMore,
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 12),
+                      padding: const EdgeInsetsDirectional.only(end: 12),
                       child: Text('More', style: AppText.labelStrong.copyWith(color: AppColors.primaryLight)),
                     ),
                   ),

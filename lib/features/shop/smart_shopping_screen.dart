@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/format/app_format.dart';
 import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -10,6 +11,7 @@ import '../../core/widgets/sw_widgets.dart';
 import '../../app.dart' show Routes;
 import '../../data/app_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/locale_controller.dart';
 import '../../data/assets.dart';
 import '../../data/controllers/cart_controller.dart';
 import '../../data/controllers/shop_controller.dart';
@@ -820,16 +822,11 @@ class _CatalogSectionState extends State<_CatalogSection> {
         inStock: j['inStock'] != false,
       );
 
-  static String _formatPrice(Object? raw, Object? currency) {
-    final cur = '${currency ?? ''}'.trim();
-    if (raw is num) {
-      final grouped = raw
-          .toStringAsFixed(0)
-          .replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+\b)'), (m) => '${m[1]},');
-      return cur.isEmpty ? grouped : '$grouped $cur';
-    }
-    return '${raw ?? ''}';
-  }
+  static String _formatPrice(Object? raw, Object? currency) => AppFormat.money(
+        raw,
+        currency: currency?.toString(),
+        locale: LocaleController.instance.locale?.toLanguageTag(),
+      );
 
   Future<void> _load() async {
     try {
@@ -1018,9 +1015,9 @@ class _CartSheetState extends State<_CartSheet> {
     final order = _order;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(
-          left: Insets.gutter,
-          right: Insets.gutter,
+        padding: EdgeInsetsDirectional.only(
+          start: Insets.gutter,
+          end: Insets.gutter,
           top: Insets.gutter,
           bottom: MediaQuery.of(context).viewInsets.bottom + Insets.gutter,
         ),
@@ -1201,9 +1198,9 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(
-          left: Insets.gutter,
-          right: Insets.gutter,
+        padding: EdgeInsetsDirectional.only(
+          start: Insets.gutter,
+          end: Insets.gutter,
           top: Insets.gutter,
           bottom: MediaQuery.of(context).viewInsets.bottom + Insets.gutter,
         ),

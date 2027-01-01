@@ -58,9 +58,9 @@ class TagCell extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          left: Insets.xl,
-          right: Insets.xl,
+        padding: EdgeInsetsDirectional.only(
+          start: Insets.xl,
+          end: Insets.xl,
           top: Insets.xl,
           bottom: MediaQuery.of(sheetContext).viewInsets.bottom + Insets.xl,
         ),

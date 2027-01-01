@@ -141,7 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: Insets.xl),
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               child: GestureDetector(
                 onTap: () => _toast(context, 'Password reset link sent.'),
                 child: Text(
@@ -192,7 +192,7 @@ class _InlineLink extends StatelessWidget {
           GestureDetector(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.only(left: 4),
+              padding: const EdgeInsetsDirectional.only(start: 4),
               child: Text(
                 action,
                 style: AppText.bodyStrong.copyWith(color: AppColors.primary),
@@ -390,7 +390,7 @@ class _ObscureToggle extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Padding(
-        padding: const EdgeInsets.only(left: Insets.sm),
+        padding: const EdgeInsetsDirectional.only(start: Insets.sm),
         child: SwIconView(
           obscured ? SwIcon.eye : SwIcon.eyeOff,
           size: 18,

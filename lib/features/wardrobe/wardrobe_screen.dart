@@ -368,7 +368,7 @@ class _SearchField extends StatelessWidget {
         hintText: 'Search in your wardrobe...',
         hintStyle: AppText.fieldHint,
         prefixIcon: const Padding(
-          padding: EdgeInsets.only(left: Insets.lg, right: Insets.md),
+          padding: EdgeInsetsDirectional.only(start: Insets.lg, end: Insets.md),
           child: SwIconView(
             SwIcon.search,
             size: 18,

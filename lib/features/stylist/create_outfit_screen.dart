@@ -528,7 +528,7 @@ class _ItemPickerSheetState extends State<_ItemPickerSheet> {
                   children: [
                     for (final c in cats)
                       Padding(
-                        padding: const EdgeInsets.only(right: Insets.sm),
+                        padding: const EdgeInsetsDirectional.only(end: Insets.sm),
                         child: SwChip(
                           label: c,
                           selected: c == _cat,

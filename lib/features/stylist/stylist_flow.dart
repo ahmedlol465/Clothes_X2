@@ -383,7 +383,7 @@ class FlowBoardState extends State<FlowBoard> with TickerProviderStateMixin {
       rows.add(g);
     }
     if (n.isEven) {
-      rows.add(Expanded(flex: 8, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: SizedBox(width: 200, child: _caption(p, wide: true)))));
+      rows.add(Expanded(flex: 8, child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: SizedBox(width: 200, child: _caption(p, wide: true)))));
     } else {
       rows.removeLast();
     }

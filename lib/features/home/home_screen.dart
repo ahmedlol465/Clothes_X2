@@ -338,7 +338,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     for (final e in _occasionChoices.entries)
                       Padding(
-                        padding: const EdgeInsets.only(right: Insets.sm),
+                        padding: const EdgeInsetsDirectional.only(end: Insets.sm),
                         child: ChoiceChip(
                           label: Text(e.key),
                           selected: _outfitsController.todayOccasion

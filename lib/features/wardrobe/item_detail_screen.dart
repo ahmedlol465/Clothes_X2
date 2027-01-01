@@ -396,9 +396,9 @@ class _EditSheetState extends State<_EditSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(
-        left: Insets.xl,
-        right: Insets.xl,
+      padding: EdgeInsetsDirectional.only(
+        start: Insets.xl,
+        end: Insets.xl,
         top: Insets.xl,
         bottom: MediaQuery.of(context).viewInsets.bottom + Insets.xl,
       ),

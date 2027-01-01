@@ -31,7 +31,7 @@ class FlatLayBoard extends StatelessWidget {
           child: Column(
             children: [
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Text('FLAT LAY', style: AppText.overline),
               ),
               const SizedBox(height: Insets.sm),

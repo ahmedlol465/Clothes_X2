@@ -18,22 +18,22 @@ class Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     if (message.fromUser) {
       return Align(
-        alignment: Alignment.centerRight,
+        alignment: AlignmentDirectional.centerEnd,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 280),
           child: Container(
-            margin: const EdgeInsets.only(left: 48),
+            margin: const EdgeInsetsDirectional.only(start: 48),
             padding: const EdgeInsets.symmetric(
               horizontal: Insets.lg,
               vertical: Insets.md,
             ),
             decoration: const BoxDecoration(
               color: AppColors.primary,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(Radii.xl),
-                topRight: Radius.circular(Radii.xl),
-                bottomLeft: Radius.circular(Radii.xl),
-                bottomRight: Radius.circular(Radii.xs),
+              borderRadius: BorderRadiusDirectional.only(
+                topStart: Radius.circular(Radii.xl),
+                topEnd: Radius.circular(Radii.xl),
+                bottomStart: Radius.circular(Radii.xl),
+                bottomEnd: Radius.circular(Radii.xs),
               ),
             ),
             child: Text(
@@ -46,7 +46,7 @@ class Bubble extends StatelessWidget {
     }
 
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 300),
         child: Column(
@@ -77,11 +77,11 @@ class Bubble extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(Radii.xs),
-                        topRight: Radius.circular(Radii.xl),
-                        bottomLeft: Radius.circular(Radii.xl),
-                        bottomRight: Radius.circular(Radii.xl),
+                      borderRadius: const BorderRadiusDirectional.only(
+                        topStart: Radius.circular(Radii.xs),
+                        topEnd: Radius.circular(Radii.xl),
+                        bottomStart: Radius.circular(Radii.xl),
+                        bottomEnd: Radius.circular(Radii.xl),
                       ),
                       border: Border.all(color: AppColors.border),
                     ),
@@ -117,7 +117,7 @@ class Bubble extends StatelessWidget {
             ),
             if (!message.fromUser && message.source == 'rules')
               Padding(
-                padding: const EdgeInsets.only(left: 34, top: 3),
+                padding: const EdgeInsetsDirectional.only(start: 34, top: 3),
                 child: Text(
                   'Rule engine — no AI key configured',
                   style: AppText.caption.copyWith(fontSize: 10),
@@ -125,12 +125,12 @@ class Bubble extends StatelessWidget {
               ),
             if (message.match != null)
               Padding(
-                padding: const EdgeInsets.only(left: 34, top: Insets.sm),
+                padding: const EdgeInsetsDirectional.only(start: 34, top: Insets.sm),
                 child: MatchResultCard(match: message.match!),
               ),
             if (message.outfit != null)
               Padding(
-                padding: const EdgeInsets.only(left: 34, top: Insets.sm),
+                padding: const EdgeInsetsDirectional.only(start: 34, top: Insets.sm),
                 child: OutfitSuggestion(outfit: message.outfit!),
               ),
           ],

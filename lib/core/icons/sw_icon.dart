@@ -91,9 +91,18 @@ class SwIconView extends StatelessWidget {
   final Color color;
   final double strokeWidth;
 
+  /// Glyphs that point somewhere: a back chevron has to point the other way
+  /// when the layout runs right to left, or "back" points forward.
+  static const Set<SwIcon> _directional = {
+    SwIcon.chevronLeft,
+    SwIcon.chevronRight,
+    SwIcon.arrowLeft,
+  };
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
+    final rtl = Directionality.maybeOf(context) == TextDirection.rtl;
+    final glyph = SizedBox.square(
       dimension: size,
       child: CustomPaint(
         painter: _SwIconPainter(
@@ -102,6 +111,12 @@ class SwIconView extends StatelessWidget {
           strokeWidth: strokeWidth,
         ),
       ),
+    );
+    if (!rtl || !_directional.contains(icon)) return glyph;
+    return Transform(
+      alignment: Alignment.center,
+      transform: Matrix4.identity()..scale(-1.0, 1.0, 1.0),
+      child: glyph,
     );
   }
 }

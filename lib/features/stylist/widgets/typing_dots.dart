@@ -32,7 +32,7 @@ class _TypingDotsState extends State<TypingDots>
           final phase = (_controller.value * 3 - i).clamp(0.0, 1.0);
           final lift = (phase < 0.5 ? phase : 1 - phase) * 4;
           return Padding(
-            padding: EdgeInsets.only(right: i == 2 ? 0 : 5, bottom: lift),
+            padding: EdgeInsetsDirectional.only(end: i == 2 ? 0 : 5, bottom: lift),
             child: Container(
               width: 6,
               height: 6,

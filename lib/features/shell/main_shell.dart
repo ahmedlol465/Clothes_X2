@@ -326,7 +326,7 @@ class _NavItem extends StatelessWidget {
               curve: Curves.easeOutCubic,
               child: active
                   ? Padding(
-                      padding: const EdgeInsets.only(left: 6),
+                      padding: const EdgeInsetsDirectional.only(start: 6),
                       child: Text(label.replaceFirst('AI ', ''),
                           maxLines: 1,
                           style: AppText.navLabelActive.copyWith(color: AppColors.onPrimary, fontSize: 12)),

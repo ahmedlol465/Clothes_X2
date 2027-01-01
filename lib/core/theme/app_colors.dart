@@ -70,8 +70,8 @@ abstract final class AppColors {
 
   /// Brand gradient (buttons, active tab, highlights).
   static const LinearGradient brand = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
+    begin: AlignmentDirectional.centerStart,
+    end: AlignmentDirectional.centerEnd,
     colors: [Color(0xFFE9C58F), Color(0xFFF6E3C0)],
   );
 }

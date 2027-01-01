@@ -19,7 +19,7 @@ class SettingsGroup extends StatelessWidget {
             rows[i],
             if (i != rows.length - 1)
               const Padding(
-                padding: EdgeInsets.only(left: 52),
+                padding: EdgeInsetsDirectional.only(start: 52),
                 child: Divider(height: 1),
               ),
           ],

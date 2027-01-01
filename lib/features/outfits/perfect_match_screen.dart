@@ -521,7 +521,7 @@ class _ScoreBar extends StatelessWidget {
             Expanded(child: Text(label, style: AppText.body)),
             if (weight > 0)
               Padding(
-                padding: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsetsDirectional.only(end: 6),
                 child: Text(
                   '${(weight * 100).round()}% wt',
                   style: AppText.caption.copyWith(fontSize: 10),

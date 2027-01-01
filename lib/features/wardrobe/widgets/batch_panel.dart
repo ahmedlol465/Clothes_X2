@@ -86,7 +86,7 @@ class BatchPanel extends StatelessWidget {
                       ),
                       Positioned.fill(
                         child: Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: FractionallySizedBox(
                             widthFactor: v.clamp(0.0, 1.0),
                             heightFactor: 1,

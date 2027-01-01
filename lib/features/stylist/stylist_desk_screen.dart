@@ -1791,7 +1791,7 @@ class _MessageBubbleState extends State<_MessageBubble>
 
   Widget _userBubble(BuildContext context) {
     return Align(
-      alignment: Alignment.centerRight,
+      alignment: AlignmentDirectional.centerEnd,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * 0.78,
@@ -1803,11 +1803,11 @@ class _MessageBubbleState extends State<_MessageBubble>
           ),
           decoration: BoxDecoration(
             color: widget.palette.bubbleUser,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(Radii.xl),
-              topRight: Radius.circular(Radii.xl),
-              bottomLeft: Radius.circular(Radii.xl),
-              bottomRight: Radius.circular(Radii.xs),
+            borderRadius: const BorderRadiusDirectional.only(
+              topStart: Radius.circular(Radii.xl),
+              topEnd: Radius.circular(Radii.xl),
+              bottomStart: Radius.circular(Radii.xl),
+              bottomEnd: Radius.circular(Radii.xs),
             ),
           ),
           child: Text(
@@ -1848,11 +1848,11 @@ class _MessageBubbleState extends State<_MessageBubble>
                 ),
                 decoration: BoxDecoration(
                   color: palette.bubbleAssistant,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(Radii.xs),
-                    topRight: Radius.circular(Radii.xl),
-                    bottomLeft: Radius.circular(Radii.xl),
-                    bottomRight: Radius.circular(Radii.xl),
+                  borderRadius: const BorderRadiusDirectional.only(
+                    topStart: Radius.circular(Radii.xs),
+                    topEnd: Radius.circular(Radii.xl),
+                    bottomStart: Radius.circular(Radii.xl),
+                    bottomEnd: Radius.circular(Radii.xl),
                   ),
                   border: Border.all(color: palette.border),
                 ),
@@ -1864,7 +1864,7 @@ class _MessageBubbleState extends State<_MessageBubble>
               ),
               if (widget.message.source == 'rules')
                 Padding(
-                  padding: const EdgeInsets.only(left: 2, top: 4),
+                  padding: const EdgeInsetsDirectional.only(start: 2, top: 4),
                   child: Text(
                     'Rule engine — no AI key configured',
                     style: AppText.caption.copyWith(
@@ -2002,11 +2002,11 @@ class _StreamingBubble extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: palette.bubbleAssistant,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(Radii.xs),
-                topRight: Radius.circular(Radii.xl),
-                bottomLeft: Radius.circular(Radii.xl),
-                bottomRight: Radius.circular(Radii.xl),
+              borderRadius: const BorderRadiusDirectional.only(
+                topStart: Radius.circular(Radii.xs),
+                topEnd: Radius.circular(Radii.xl),
+                bottomStart: Radius.circular(Radii.xl),
+                bottomEnd: Radius.circular(Radii.xl),
               ),
               border: Border.all(color: palette.border),
             ),
@@ -2061,7 +2061,7 @@ class _TypingDotsState extends State<_TypingDots>
           final phase = (_controller.value * 3 - i).clamp(0.0, 1.0);
           final lift = (phase < 0.5 ? phase : 1 - phase) * 4;
           return Padding(
-            padding: EdgeInsets.only(right: i == 2 ? 0 : 5, bottom: lift),
+            padding: EdgeInsetsDirectional.only(end: i == 2 ? 0 : 5, bottom: lift),
             child: Container(
               width: 6,
               height: 6,
@@ -2803,7 +2803,7 @@ class _FlowBubble extends StatelessWidget {
         child: Transform.translate(offset: Offset(0, 24 * (1 - t)), child: Transform.scale(scale: 0.92 + 0.08 * t, alignment: Alignment.bottomCenter, child: c)),
       ),
       child: Align(
-        alignment: fromUser ? Alignment.centerRight : Alignment.centerLeft,
+        alignment: fromUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
         child: Container(
           margin: const EdgeInsets.only(bottom: 8),
           constraints: const BoxConstraints(maxWidth: 270),
@@ -2811,11 +2811,11 @@ class _FlowBubble extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: fromUser ? AppColors.brand : null,
             color: fromUser ? null : const Color(0x1AFFFFFF),
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(18),
-              topRight: const Radius.circular(18),
-              bottomLeft: Radius.circular(fromUser ? 18 : 4),
-              bottomRight: Radius.circular(fromUser ? 4 : 18),
+            borderRadius: BorderRadiusDirectional.only(
+              topStart: const Radius.circular(18),
+              topEnd: const Radius.circular(18),
+              bottomStart: Radius.circular(fromUser ? 18 : 4),
+              bottomEnd: Radius.circular(fromUser ? 4 : 18),
             ),
           ),
           child: Text(text,
@@ -2852,17 +2852,17 @@ class _FlowDotsState extends State<_FlowDots> with SingleTickerProviderStateMixi
   @override
   Widget build(BuildContext context) {
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: const Color(0x1AFFFFFF),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(18),
-            topRight: Radius.circular(18),
-            bottomRight: Radius.circular(18),
-            bottomLeft: Radius.circular(4),
+          borderRadius: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(18),
+            topEnd: Radius.circular(18),
+            bottomEnd: Radius.circular(18),
+            bottomStart: Radius.circular(4),
           ),
         ),
         child: AnimatedBuilder(

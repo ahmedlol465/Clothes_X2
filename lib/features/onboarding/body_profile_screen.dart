@@ -127,7 +127,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
               onPressed: _saving ? null : _skip,
               child: Text('Skip', style: AppText.label),

@@ -73,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           Align(
             alignment: Alignment.topRight,
             child: Padding(
-              padding: const EdgeInsets.only(right: Insets.lg),
+              padding: const EdgeInsetsDirectional.only(end: Insets.lg),
               child: GestureDetector(
                 onTap: () =>
                     Navigator.of(context).pushReplacementNamed(Routes.login),
