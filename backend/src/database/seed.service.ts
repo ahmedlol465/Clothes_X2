@@ -76,7 +76,13 @@ function mark(
 
 async function seedUser(manager: EntityManager, report: SeedReport): Promise<void> {
   const users = manager.getRepository(User);
-  const existing = await users.findOne({ where: { email: DEMO_EMAIL } });
+  // Match on the id as well as the email. The demo account is addressed by a
+  // fixed id everywhere else (wardrobe, orders, profile), so a renamed demo
+  // user must be found here instead of being overwritten: saving over an
+  // existing id silently reset the account's role and password hash.
+  const existing = await users.findOne({
+    where: [{ email: DEMO_EMAIL }, { id: DEMO_USER_ID }],
+  });
   if (existing) {
     mark(report, 'skipped', 'user');
   } else {
