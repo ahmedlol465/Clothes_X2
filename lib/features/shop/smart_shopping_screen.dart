@@ -71,6 +71,7 @@ class _SmartShoppingScreenState extends State<SmartShoppingScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -85,6 +86,7 @@ class _SmartShoppingScreenState extends State<SmartShoppingScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -684,15 +686,31 @@ class _WishlistSheetState extends State<_WishlistSheet> {
   @override
   Widget build(BuildContext context) {
     final items = _items;
-    return SafeArea(
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.72,
+      child: SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(Insets.gutter),
+        padding: const EdgeInsets.fromLTRB(
+          Insets.gutter,
+          0,
+          Insets.gutter,
+          Insets.gutter,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Wishlist', style: AppText.h3),
-            const SizedBox(height: Insets.lg),
+            Row(
+              children: [
+                Expanded(child: Text('Wishlist', style: AppText.h3)),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close, size: 20),
+                  tooltip: 'Close',
+                ),
+              ],
+            ),
+            const SizedBox(height: Insets.sm),
             if (_error != null)
               Text(_error!, style: AppText.caption)
             else if (items == null)
@@ -707,10 +725,14 @@ class _WishlistSheetState extends State<_WishlistSheet> {
                 style: AppText.caption,
               )
             else
-              for (final item in items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Insets.md),
-                  child: Row(
+              Expanded(
+                child: ListView.separated(
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: Insets.md),
+                  itemBuilder: (context, i) {
+                    final item = items[i];
+                    return Row(
                     children: [
                       SizedBox(
                         width: 48,
@@ -740,10 +762,13 @@ class _WishlistSheetState extends State<_WishlistSheet> {
                         ),
                       ),
                     ],
-                  ),
+                  );
+                  },
                 ),
+              ),
           ],
         ),
+      ),
       ),
     );
   }
