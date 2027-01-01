@@ -14,7 +14,7 @@
     "dev": "nest start --watch",
     "start:prod": "node dist/main.js",
     "prebuild": "rimraf dist",
-    "build": "nest build",
+    "build": "nest build && node scripts/copy-assets.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "npm run typecheck",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
