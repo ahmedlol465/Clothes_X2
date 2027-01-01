@@ -15,11 +15,31 @@ import { diskStorage } from 'multer';
  * Uploaded photos live here. Defaults to `<app>/storage`, which is inside the
  * release directory: a git deploy replaces that directory and every photo in it
  * disappears, so production sets STORAGE_DIR to a path outside the release
- * (for example /home/<user>/x2-storage) and photos survive redeploys.
+ * (for example ../x2-storage, which resolves next to it) and photos survive
+ * redeploys.
+ *
+ * A configured path that cannot be created or written falls back to the default
+ * instead of crashing the app: an unwritable directory must not take the API
+ * down on a deploy.
  */
-export const STORAGE_DIR = path.resolve(
-  process.env.STORAGE_DIR?.trim() || path.join(__dirname, '../../../storage'),
-);
+function resolveStorageDir(): string {
+  const fallback = path.join(__dirname, '../../../storage');
+  const configured = process.env.STORAGE_DIR?.trim();
+  const candidates = configured ? [path.resolve(configured), fallback] : [fallback];
+  for (const dir of candidates) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.accessSync(dir, fs.constants.W_OK);
+      if (dir !== fallback) console.log(`[storage] uploads are written to ${dir}`);
+      return dir;
+    } catch (error) {
+      console.warn(`[storage] cannot use ${dir}: ${(error as Error).message}`);
+    }
+  }
+  return fallback;
+}
+
+export const STORAGE_DIR = resolveStorageDir();
 fs.mkdirSync(STORAGE_DIR, { recursive: true });
 
 export const multerOptions = {
