@@ -123,6 +123,16 @@ export const aiConfig = registerAs('ai', () => ({
    * `auto` = python when AI_MODE=http, else local.
    */
   analyzer: process.env.AI_ANALYZER ?? 'local',
+  /**
+   * Hosted vision model used by `AI_ANALYZER=cloudflare`. The token is the
+   * Workers AI token for the account that already serves the try-on route.
+   */
+  cloudflare: {
+    accountId: process.env.CF_ACCOUNT_ID ?? '',
+    apiToken: process.env.CF_API_TOKEN ?? '',
+    visionModel: process.env.CF_VISION_MODEL ?? '@cf/qwen/qwen3.8-27b',
+    timeoutMs: int(process.env.CF_VISION_TIMEOUT_MS, 30000),
+  },
   minMatchScore: int(process.env.AI_MIN_MATCH_SCORE, 55),
   maxRecommendations: int(process.env.AI_MAX_RECOMMENDATIONS, 12),
   /**

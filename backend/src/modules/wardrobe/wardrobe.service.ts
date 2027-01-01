@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Request } from 'express';
@@ -141,6 +142,15 @@ export class WardrobeService {
         // A photo that fails the checks must not be saved as a default
         // "white cotton top". Tell the app why and how to retake it.
         if (result.success === false) {
+          // A missing model is a deployment problem, not a verdict on the
+          // photo: answer 503 so the app never says "this is not clothing".
+          if (result.error_type === 'model_unavailable') {
+            throw new ServiceUnavailableException({
+              statusCode: 503,
+              error_type: result.error_type,
+              message: result.error,
+            });
+          }
           throw new UnprocessableEntityException({
             statusCode: 422,
             error_type: result.error_type,

@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { aiEngine } from '../../../common/legacy/legacy-modules';
 import { AnalyzeImageResponseDto } from '../dto/ai.dto';
 import { AiService } from '../ai.service';
+import { CloudflareVisionAnalyzer } from './cloudflare-vision.analyzer';
 
 /**
  * Everything a clothing analyzer needs. Kept intentionally close to the
@@ -59,7 +60,7 @@ export interface ClothingAnalyzer {
   analyze(input: ClothingAnalyzerInput): Promise<ClothingAnalyzerResult | null>;
 }
 
-type AnalyzerMode = 'local' | 'python' | 'auto';
+type AnalyzerMode = 'local' | 'python' | 'cloudflare' | 'auto';
 
 /**
  * Single entry point for clothing analysis.
@@ -70,9 +71,16 @@ type AnalyzerMode = 'local' | 'python' | 'auto';
  * not a mock: a Python outage degrades quality, not availability.
  *
  * Selection is configuration-driven:
- *   AI_ANALYZER=local   local transformers.js only (default, no sidecar)
- *   AI_ANALYZER=python  Python service, falling back to local on outage
- *   AI_ANALYZER=auto    Python when AI_MODE=http, otherwise local
+ *   AI_ANALYZER=local       local transformers.js only (default, no sidecar)
+ *   AI_ANALYZER=python      Python service, falling back to local on outage
+ *   AI_ANALYZER=cloudflare  hosted Cloudflare Workers AI vision model
+ *   AI_ANALYZER=auto        Python when AI_MODE=http, otherwise local
+ *
+ * `cloudflare` exists because the local pipeline cannot run on a small shared
+ * host: loading the ONNX model blocks the event loop until the reverse proxy
+ * times the request out. It never falls back to the local model, because that
+ * fallback is the thing that breaks the server; a failed hosted call is
+ * reported as `model_unavailable` (503), not as a verdict on the photo.
  */
 @Injectable()
 export class ClothingAnalyzerService implements ClothingAnalyzer {
@@ -81,10 +89,13 @@ export class ClothingAnalyzerService implements ClothingAnalyzer {
   constructor(
     private readonly config: ConfigService,
     private readonly python: AiService,
+    private readonly cloudflare: CloudflareVisionAnalyzer,
   ) {}
 
   async analyze(input: ClothingAnalyzerInput): Promise<ClothingAnalyzerResult | null> {
     const mode = this.mode();
+
+    if (mode === 'cloudflare') return this.cloudflare.analyze(input);
 
     if (mode === 'python' || (mode === 'auto' && this.python.isHttpMode)) {
       const result = await this.analyzeWithPython(input);
@@ -97,7 +108,7 @@ export class ClothingAnalyzerService implements ClothingAnalyzer {
 
   private mode(): AnalyzerMode {
     const configured = String(this.config.get<string>('ai.analyzer') ?? 'local').toLowerCase();
-    if (configured === 'python' || configured === 'auto') return configured;
+    if (configured === 'python' || configured === 'cloudflare' || configured === 'auto') return configured;
     return 'local';
   }
 
