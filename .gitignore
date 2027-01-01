@@ -113,3 +113,8 @@ logs/
 # Local patch files used during review
 *.patch
 vision-update-*
+
+# Release signing material stays out of the repo
+android/key.properties
+*.jks
+*.keystore

@@ -4,6 +4,7 @@ import '../icons/sw_icon.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../../features/shell/main_shell.dart';
 
 /// Converts an absolute Y coordinate from the Figma artboard (a 393x852 screen
 /// that includes the status bar) into a spacer to place below the safe area.
@@ -34,17 +35,21 @@ class SwScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The floating tab bar covers the bottom of the viewport, so every page
+    // reserves its height (plus the safe area) instead of ending underneath it.
+    final navSpace = NavInsetScope.spaceOf(context);
+    final contentPadding = padding.copyWith(bottom: padding.bottom + navSpace);
     final body = SafeArea(
       bottom: false,
       child: scroll
           ? SingleChildScrollView(
-              padding: padding,
+              padding: contentPadding,
               physics: const BouncingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),
               ),
               child: child,
             )
-          : Padding(padding: padding, child: child),
+          : Padding(padding: contentPadding, child: child),
     );
 
     return Scaffold(

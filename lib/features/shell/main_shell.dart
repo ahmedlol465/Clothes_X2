@@ -15,6 +15,38 @@ import '../wardrobe/wardrobe_screen.dart';
 /// The five destinations of the bottom navigation bar.
 enum ShellTab { home, wardrobe, stylist, outfits, profile }
 
+/// Height of the floating pill itself, and the gap under it.
+const double kSwNavBarHeight = 60;
+const double kSwNavBarMargin = 14;
+
+/// Space the tab bar occupies at the bottom of a screen, including the device
+/// safe area and a small breathing gap.
+///
+/// Every scrollable page has to end above the bar rather than behind it, so
+/// [SwScreen] adds exactly this much bottom padding while the bar is visible.
+double swNavBarSpace(BuildContext context) =>
+    kSwNavBarHeight +
+    kSwNavBarMargin +
+    MediaQuery.paddingOf(context).bottom +
+    12;
+
+/// Publishes [swNavBarSpace] to the pages inside the shell.
+///
+/// Pages outside the shell (login, onboarding, splash) inherit nothing and get
+/// zero, so their layout is unchanged. The value drops to zero while a detail
+/// route has hidden the bar, which keeps pushed screens from ending in a gap.
+class NavInsetScope extends InheritedWidget {
+  const NavInsetScope({super.key, required this.space, required super.child});
+
+  final double space;
+
+  static double spaceOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<NavInsetScope>()?.space ?? 0;
+
+  @override
+  bool updateShouldNotify(NavInsetScope oldWidget) => space != oldWidget.space;
+}
+
 /// Safety net for [navHidden]: when a detail route that hid the tab bar is
 /// popped or removed, show the bar again even if the page's own dispose()
 /// somehow did not (e.g. a first-frame race). ItemDetailScreen still writes
@@ -121,7 +153,13 @@ class _MainShellState extends State<MainShell> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         extendBody: true,
-        body: Stack(
+        body: ValueListenableBuilder<bool>(
+          valueListenable: navHidden,
+          builder: (context, hidden, child) => NavInsetScope(
+            space: hidden ? 0 : swNavBarSpace(context),
+            child: child!,
+          ),
+          child: Stack(
           children: [
             for (final tab in ShellTab.values)
               Offstage(
@@ -137,6 +175,7 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
           ],
+        ),
         ),
         bottomNavigationBar: ValueListenableBuilder<bool>(
           valueListenable: navHidden,
