@@ -11,7 +11,15 @@ import * as path from 'node:path';
 import type { Request } from 'express';
 import { diskStorage } from 'multer';
 
-export const STORAGE_DIR = path.resolve(__dirname, '../../../storage');
+/**
+ * Uploaded photos live here. Defaults to `<app>/storage`, which is inside the
+ * release directory: a git deploy replaces that directory and every photo in it
+ * disappears, so production sets STORAGE_DIR to a path outside the release
+ * (for example /home/<user>/x2-storage) and photos survive redeploys.
+ */
+export const STORAGE_DIR = path.resolve(
+  process.env.STORAGE_DIR?.trim() || path.join(__dirname, '../../../storage'),
+);
 fs.mkdirSync(STORAGE_DIR, { recursive: true });
 
 export const multerOptions = {
