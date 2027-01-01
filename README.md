@@ -25,7 +25,7 @@ bash start.sh
 the backend; open http://localhost:8080 in your browser yourself)
 
 Backend runs at http://localhost:3002/api, the web app at
-http://localhost:8080. Demo login: karim@fashiontech.com / wardrobe2024.
+http://localhost:8080. Demo login: ahmed@smartwardrobe.local / wardrobe2024.
 Both scripts print one line per step; details land in `setup.log` and
 `logs/`. Keep `DB_SYNCHRONIZE=false` in `backend/.env`. The full guide
 with manual steps, the scraper trigger and common errors is in
@@ -253,7 +253,7 @@ unaffected.
 The app opens on the splash screen, then onboarding → sign in. **Explore the
 demo** on the login screen skips straight into the tabbed app.
 
-Login with the seeded account `karim@fashiontech.com` / `wardrobe2024`
+Login with the seeded account `ahmed@smartwardrobe.local` / `wardrobe2024`
 (inserted by the idempotent seed on an empty database, or with `npm run seed`).
 Every screen loads its data from the backend API, which reads TypeORM — there
 is no bundled catalogue and no mock fallback. With the backend down the app

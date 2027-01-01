@@ -84,7 +84,7 @@ async function seedUser(manager: EntityManager, report: SeedReport): Promise<voi
       users.create({
         id: DEMO_USER_ID,
         email: DEMO_EMAIL,
-        name: 'Karim Hassan',
+        name: 'Ahmed Hesham',
         passwordHash: SHA256_PASSWORD,
         role: UserRole.USER,
         emailVerified: true,
@@ -102,8 +102,8 @@ async function seedUser(manager: EntityManager, report: SeedReport): Promise<voi
       profiles.create({
         id: DEMO_USER_PROFILE_ID,
         userId: DEMO_USER_ID,
-        firstName: 'Karim',
-        lastName: 'Hassan',
+        firstName: 'Ahmed',
+        lastName: 'Hesham',
         topSize: 'M',
         bottomSize: '32',
         shoeSize: '42',

@@ -125,7 +125,7 @@ flutter run -d web-server --web-port=8080 --release
 ```
 
 6. Open http://localhost:8080 and sign in with the demo account
-   (karim@fashiontech.com / wardrobe2024).
+   (ahmed@smartwardrobe.local / wardrobe2024).
 
 `npm run seed` is the step that creates the tables on a fresh database and
 inserts the demo data; it is safe to re-run. On Windows, skip setup.sh /
@@ -158,7 +158,7 @@ http://localhost:8080 yourself)
 - Backend API: http://localhost:3002/api (health: /api/health)
 - Web app: http://localhost:8080 (start.sh serves it without opening a
   browser window; open the URL yourself)
-- Demo login: karim@fashiontech.com / wardrobe2024 (created by
+- Demo login: ahmed@smartwardrobe.local / wardrobe2024 (created by
   `npm run seed`, which setup.sh runs for you; on an empty database the
   backend also seeds on boot via `SEED_ON_BOOT=true`, but the tables must
   already exist - so run the seed once first)

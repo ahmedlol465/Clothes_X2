@@ -17,7 +17,7 @@ export const DEMO_USER_PROFILE_ID = '00000000-0000-4000-8000-000000000702';
 export const DEMO_STYLE_MEMORY_ID = '00000000-0000-4000-8000-000000000703';
 
 /** Existing demo credentials. The auth service upgrades the legacy SHA-256 hash on first login. */
-export const DEMO_EMAIL = 'karim@fashiontech.com';
+export const DEMO_EMAIL = 'ahmed@smartwardrobe.local';
 export const DEMO_PASSWORD = 'wardrobe2024';
 
 export interface DemoWardrobeItem {

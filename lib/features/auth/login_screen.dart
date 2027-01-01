@@ -30,7 +30,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController(text: 'karim@fashiontech.com');
+  final _email = TextEditingController(text: 'ahmed@smartwardrobe.local');
   final _password = TextEditingController(text: 'wardrobe2024');
   bool _obscure = true;
   bool _busy = false;
@@ -118,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
             SwField(
               label: 'Email Address',
               controller: _email,
-              hint: 'karim@fashiontech.com',
+              hint: 'ahmed@smartwardrobe.local',
               keyboardType: TextInputType.emailAddress,
               validator: (v) => (v == null || !v.contains('@'))
                   ? 'Enter a valid email'
@@ -221,8 +221,8 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController(text: 'Karim');
-  final _email = TextEditingController(text: 'karim@fashiontech.com');
+  final _name = TextEditingController(text: 'Ahmed');
+  final _email = TextEditingController(text: 'ahmed@smartwardrobe.local');
   final _password = TextEditingController(text: 'wardrobe2024');
   final _confirm = TextEditingController(text: 'wardrobe2024');
   bool _obscure = true;
@@ -293,7 +293,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             SwField(
               label: 'Full Name',
               controller: _name,
-              hint: 'Karim',
+              hint: 'Ahmed',
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
             ),
@@ -301,7 +301,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             SwField(
               label: 'Email Address',
               controller: _email,
-              hint: 'karim@fashiontech.com',
+              hint: 'ahmed@smartwardrobe.local',
               keyboardType: TextInputType.emailAddress,
               validator: (v) => (v == null || !v.contains('@'))
                   ? 'Enter a valid email'
