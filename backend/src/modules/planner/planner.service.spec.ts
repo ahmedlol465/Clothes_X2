@@ -93,6 +93,12 @@ describe('PlannerService', () => {
       (aiEngine.generateOutfits as jest.Mock).mockReturnValue([
         { id: 'outfit-1', name: 'Look 1', image: 'look-1.jpg' },
       ]);
+      // The user's own labels for two of the days: a re-plan re-picks the
+      // outfit, it does not rewrite what the day is for.
+      harness.planRepo.find.mockResolvedValue([
+        { weekday: 'Mon', occasion: 'Team Project Presentation' },
+        { weekday: 'Tue', occasion: 'Group Study' },
+      ]);
 
       const events: string[] = [];
       harness.planRepo.manager.transaction.mockImplementation(async (callback) => {
@@ -120,7 +126,12 @@ describe('PlannerService', () => {
       });
 
       expect(harness.planRepo.query).not.toHaveBeenCalled();
-      expect(harness.planRepo.find).not.toHaveBeenCalled();
+      // One pre-read of THIS user's rows so their occasions survive, then the
+      // scoped read-back inside the transaction.
+      expect(harness.planRepo.find).toHaveBeenCalledTimes(1);
+      expect(harness.planRepo.find).toHaveBeenCalledWith({
+        where: { userId: USER_ID },
+      });
       expect(harness.planRepo.manager.transaction).toHaveBeenCalledTimes(1);
       expect(harness.manager.getRepository).toHaveBeenCalledTimes(1);
 
@@ -132,6 +143,9 @@ describe('PlannerService', () => {
       expect(rows.map((row) => row.weekday)).toEqual(WEEKDAYS);
       expect(rows.every((row) => row.userId === USER_ID)).toBe(true);
       expect(rows.every((row) => typeof row.id === 'string' && row.id)).toBe(true);
+      expect(rows[0].occasion).toBe('Team Project Presentation');
+      expect(rows[1].occasion).toBe('Group Study');
+      expect(rows[2].occasion).toBe('Casual');
 
       expect(harness.txRepo.find).toHaveBeenCalledWith({
         where: { userId: USER_ID },
@@ -149,6 +163,7 @@ describe('PlannerService', () => {
       harness.planRepo.manager.transaction.mockImplementation(async (callback) =>
         callback(harness.manager),
       );
+      harness.planRepo.find.mockResolvedValue([]);
       harness.txRepo.delete.mockResolvedValue({ affected: 1 });
       harness.txRepo.save.mockRejectedValue(new Error('save failed'));
       harness.txRepo.find.mockResolvedValue([]);
