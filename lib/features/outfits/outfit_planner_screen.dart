@@ -33,10 +33,90 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
   // Default to today's column (Monday = 0).
   int _selected = DateTime.now().weekday - 1;
 
+  /// One key per day card so tapping a day can scroll its card into view.
+  final List<GlobalKey> _cardKeys = List.generate(7, (_) => GlobalKey());
+
+  /// Scroll position of the day strip, so the selected day is always visible.
+  final ScrollController _stripController = ScrollController();
+
   @override
   void initState() {
     super.initState();
     widget._plannerController.loadWeek();
+  }
+
+  @override
+  void dispose() {
+    _stripController.dispose();
+    super.dispose();
+  }
+
+  /// Selects a day, then brings that day's recommendation up under the strip.
+  /// A highlight with nothing scrolling is what made the strip feel dead.
+  void _selectDay(int index, {bool scrollToCard = true}) {
+    setState(() => _selected = index);
+    if (!scrollToCard) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _cardKeys[index].currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        alignment: 0.05,
+      );
+    });
+  }
+
+  /// The filter used to be decoration. It now re-plans the week for a chosen
+  /// occasion, which is the only thing a week view can usefully be filtered by.
+  Future<void> _pickOccasion() async {
+    const occasions = {
+      'Everyday': 'casual',
+      'Work': 'work',
+      'Formal': 'formal',
+      'Date night': 'date',
+      'Sport': 'sport',
+    };
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Insets.gutter,
+                0,
+                Insets.gutter,
+                Insets.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Plan the week for', style: AppText.h4),
+                  const SizedBox(height: 4),
+                  Text(
+                    'This replaces all seven days with new looks.',
+                    style: AppText.caption,
+                  ),
+                ],
+              ),
+            ),
+            for (final e in occasions.entries)
+              ListTile(
+                title: Text(e.key, style: AppText.body),
+                onTap: () => Navigator.of(ctx).pop(e.value),
+              ),
+            const SizedBox(height: Insets.sm),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    await widget._plannerController.replanWeek(choice);
   }
 
   List<PlanDay> get _week => [
@@ -94,13 +174,17 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
               SwAppBar(
                 title: 'Outfit Planner',
                 subtitle: 'Schedule your style for the week',
-                trailing: SwIconButton(icon: SwIconButtonKind.filter),
+                trailing: SwIconButton(
+                  icon: SwIconButtonKind.filter,
+                  onTap: _pickOccasion,
+                ),
               ),
               const SizedBox(height: Insets.lg),
               _WeekStrip(
                 week: week,
                 selected: selected,
-                onSelect: (i) => setState(() => _selected = i),
+                controller: _stripController,
+                onSelect: _selectDay,
               ),
               const SizedBox(height: Insets.lg),
               Padding(
@@ -112,8 +196,9 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: Insets.gutter),
                 child: Column(
                   children: [
-                    for (final day in week) ...[
+                    for (final (i, day) in week.indexed) ...[
                       _DayCard(
+                        key: _cardKeys[i],
                         day: day,
                         onUse: () => Navigator.of(context).pushNamed(Routes.perfectMatch),
                       ),
@@ -136,22 +221,50 @@ class _WeekStrip extends StatelessWidget {
     required this.week,
     required this.selected,
     required this.onSelect,
+    required this.controller,
   });
 
   final List<PlanDay> week;
   final int selected;
   final ValueChanged<int> onSelect;
+  final ScrollController controller;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Seven days fit at phone width when the chips share the space evenly,
+        // so the last day is never cut off. Narrower screens scroll instead,
+        // and the strip keeps the selected day in view.
+        const gap = Insets.sm;
+        final available = constraints.maxWidth - Insets.gutter * 2;
+        final chipWidth = ((available - gap * (week.length - 1)) / week.length)
+            .clamp(38.0, 52.0);
+        final fits = chipWidth * week.length + gap * (week.length - 1) <=
+            available;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!controller.hasClients || fits) return;
+          final target = (selected * (chipWidth + gap)).clamp(
+            0.0,
+            controller.position.maxScrollExtent,
+          );
+          controller.animateTo(
+            target,
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+          );
+        });
+        return SizedBox(
       height: 68,
       child: ListView.separated(
+        controller: controller,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Insets.gutter),
-        physics: const BouncingScrollPhysics(),
+        physics: fits
+            ? const NeverScrollableScrollPhysics()
+            : const BouncingScrollPhysics(),
         itemCount: week.length,
-        separatorBuilder: (_, _) => const SizedBox(width: Insets.sm),
+        separatorBuilder: (_, _) => const SizedBox(width: gap),
         itemBuilder: (context, i) {
           final day = week[i];
           final active = i == selected;
@@ -160,7 +273,7 @@ class _WeekStrip extends StatelessWidget {
             onTap: () => onSelect(i),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              width: 44,
+              width: chipWidth,
               padding: const EdgeInsets.symmetric(vertical: Insets.sm),
               decoration: BoxDecoration(
                 color: active ? AppColors.primary : AppColors.surface,
@@ -194,13 +307,15 @@ class _WeekStrip extends StatelessWidget {
           );
         },
       ),
+        );
+      },
     );
   }
 }
 
 /// Recommendation card for one day of the week.
 class _DayCard extends StatelessWidget {
-  const _DayCard({required this.day, required this.onUse});
+  const _DayCard({super.key, required this.day, required this.onUse});
 
   final PlanDay day;
   final VoidCallback onUse;

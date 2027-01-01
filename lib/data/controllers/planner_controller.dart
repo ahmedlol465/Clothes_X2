@@ -48,6 +48,19 @@ class PlannerController extends ChangeNotifier {
     }
   }
 
+  /// Re-plans the whole week for [occasion] and reloads it, so the planner's
+  /// filter changes what the week actually contains instead of only the label.
+  Future<void> replanWeek(String occasion) async {
+    try {
+      await _api.regenerateWeeklyPlan(occasion: occasion);
+      _status.markOnline();
+    } catch (e) {
+      _status.markOffline(e);
+      return;
+    }
+    await loadWeek();
+  }
+
   Future<void> loadPacking({
     String destination = 'Istanbul',
     int days = 7,
