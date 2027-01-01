@@ -91,7 +91,7 @@ async function seedUser(manager: EntityManager, report: SeedReport): Promise<voi
     if (existing.role !== UserRole.ADMIN) {
       existing.role = UserRole.ADMIN;
       await users.save(existing);
-      mark(report, 'updated', 'user-role');
+      console.log('[seed] restored the demo account role to admin');
     }
     mark(report, 'skipped', 'user');
   } else {
