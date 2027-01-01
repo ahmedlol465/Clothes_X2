@@ -129,6 +129,8 @@ function prompt(): string {
   return [
     'You are a clothing catalogue tagger. Look at the photo and reply with ONE JSON object, nothing else.',
     '',
+    'Only tag a photo that shows ONE garment by itself: laid flat, on a hanger, or a product shot.',
+    'If the photo shows a person, a face, a body, several garments together, or a room, reply exactly: {"is_clothing": false}',
     'If the photo does not show a single piece of clothing, reply exactly: {"is_clothing": false}',
     '',
     'Otherwise reply with this shape:',
