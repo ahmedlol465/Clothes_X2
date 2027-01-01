@@ -25,7 +25,9 @@ export const RATE_LIMIT_RULES: Record<string, number> = {
   '/auth/login': envLimit('RATE_LIMIT_AUTH_LOGIN', 10),
   '/auth/register': envLimit('RATE_LIMIT_AUTH_REGISTER', 3),
   '/auth/refresh': envLimit('RATE_LIMIT_AUTH_REFRESH', 10),
-  '/ai/': envLimit('RATE_LIMIT_AI', 20),
+  // Generous enough that a person tapping through the demo never sees a 429;
+  // still stops a runaway client from spending on the model in a loop.
+  '/ai/': envLimit('RATE_LIMIT_AI', 60),
   '/shop/cutout': envLimit('RATE_LIMIT_CUTOUT', 60),
 };
 /**
