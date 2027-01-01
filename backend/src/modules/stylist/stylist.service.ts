@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -111,6 +112,18 @@ export class StylistService {
         rejected: local.error_type,
         userId,
       });
+      // A missing or broken model is a deployment problem, not a verdict on
+      // the photo. Answer 503 so the client never tells the user their garment
+      // "does not look like clothing" when the model simply was not loaded.
+      if (local.error_type === 'model_unavailable') {
+        throw new ServiceUnavailableException({
+          message:
+            'Photo analysis is unavailable right now: the clothing model is not loaded on the server.',
+          analysis: local,
+          source: 'clothing-vision',
+          rejected: false,
+        });
+      }
       throw new UnprocessableEntityException({
         // The client shows this verbatim; without it the filter can only say
         // "Request failed" and the user never learns why the photo bounced.
