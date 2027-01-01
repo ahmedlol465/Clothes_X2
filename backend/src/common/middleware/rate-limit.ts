@@ -28,8 +28,13 @@ export const RATE_LIMIT_RULES: Record<string, number> = {
   '/ai/': envLimit('RATE_LIMIT_AI', 20),
   '/shop/cutout': envLimit('RATE_LIMIT_CUTOUT', 60),
 };
-/** Ordinary endpoints share one bucket per IP; a home screen alone makes 10+ calls. */
-export const RATE_LIMIT_DEFAULT = envLimit('RATE_LIMIT_DEFAULT', 600);
+/**
+ * Ordinary endpoints share one bucket per IP. A Flutter web screen fires a
+ * dozen calls, a preflight for each, and a chatty client polls: 600/min was
+ * low enough that ordinary demo use could exhaust it, and the 429 then looked
+ * like a CORS failure in the browser.
+ */
+export const RATE_LIMIT_DEFAULT = envLimit('RATE_LIMIT_DEFAULT', 3000);
 
 /** Endpoints where only a failed response counts against the caller. */
 const FAILURE_ONLY = new Set(['/auth/login']);
@@ -61,6 +66,9 @@ export function createRateLimiter(now: () => number = () => Date.now()) {
   const buckets = new Map<string, { count: number; resetAt: number }>();
 
   const middleware = (req: any, res: any, next: () => void) => {
+    // A CORS preflight is the browser asking permission, not the app doing
+    // work: counting it spends the budget twice for every real call.
+    if (req.method === 'OPTIONS') return next();
     const ip = req.ip || req.connection?.remoteAddress || 'unknown';
     const rule = ruleFor(req.path);
     const limit = rule ? RATE_LIMIT_RULES[rule] : RATE_LIMIT_DEFAULT;

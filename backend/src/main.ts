@@ -42,7 +42,6 @@ async function bootstrap() {
   app.setGlobalPrefix(prefix);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(compression());
-  app.use(limiter.middleware);
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -73,6 +72,12 @@ async function bootstrap() {
       exposedHeaders: ['X-Total-Count'],
     });
   }
+
+  // The limiter runs AFTER CORS on purpose: a 429 without
+  // Access-Control-Allow-Origin is invisible to a browser, which reports it as
+  // a CORS failure instead of "too many requests". Registered before
+  // enableCors it produced exactly that, and the web app looked broken.
+  app.use(limiter.middleware);
 
   if (config.get<boolean>('app.enableSwagger') ?? true) {
     const documentConfig = new DocumentBuilder()
