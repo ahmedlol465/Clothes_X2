@@ -10,9 +10,12 @@ import * as path from 'node:path';
  * collage keep working on seeded items either way — before this, every seeded
  * item resolved to nothing on the server and both endpoints answered 404.
  */
+// This file compiles to <app>/dist/common, so `../../assets` is <app>/assets
+// (a deploy whose root is backend/) and `../../../assets` is <repo>/assets
+// (the monorepo layout).
 const ASSET_ROOTS = [
+  path.resolve(__dirname, '../../assets'),
   path.resolve(__dirname, '../../../assets'),
-  path.resolve(__dirname, '../../../../assets'),
 ];
 
 /** Read `assets/images/<name>`-style path, or null when it is not on disk. */
