@@ -494,11 +494,10 @@ function explain(items: any, ctx: any = {}, result: any = null) {
     reasons.push(`${missing} required slot${missing > 1 ? 's' : ''} still open`);
   }
 
-  // Factors with no evidence yet.
-  if (skipped.length) {
-    const names_ = skipped.map((b) => b.label.toLowerCase()).join(', ');
-    reasons.push(`not yet scored: ${names_}`);
-  }
+  // Factors with no evidence yet are deliberately NOT mentioned: "not yet
+  // scored: fit preference, your feedback" is scoring vocabulary and read as
+  // broken text in the stylist's reply. The caller still has `scored.breakdown`
+  // and `skipped` for anything that needs the numbers.
 
   return `${names} — ${reasons.join(', and ')}. Overall match ${scored.match}%.`;
 }
