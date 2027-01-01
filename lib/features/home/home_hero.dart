@@ -311,7 +311,15 @@ class HomeHero extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${look.match}% match', style: AppText.bodyStrong),
+                        // An empty wardrobe has no look to score: saying
+                        // "0% match" next to a blank frame reads like the app
+                        // failed, so the card says what is actually missing.
+                        Text(
+                          look.pieces.isEmpty
+                              ? 'No look yet - add a piece'
+                              : '${look.match}% match',
+                          style: AppText.bodyStrong,
+                        ),
                         GestureDetector(
                           onTap: weatherLine == null ? onRetryWeather : null,
                           child: Text(
@@ -330,13 +338,24 @@ class HomeHero extends StatelessWidget {
                     ),
                   ),
                   GestureDetector(
-                    onTap: onWear,
+                    // Nothing to wear yet: the button would open an empty
+                    // Perfect Match screen.
+                    onTap: look.pieces.isEmpty ? null : onWear,
                     child: Container(
                       height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 22),
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(gradient: AppColors.brand, borderRadius: BorderRadius.circular(28)),
-                      child: Text('Wear this', style: AppText.button.copyWith(color: AppColors.onPrimary)),
+                      decoration: BoxDecoration(
+                        gradient: look.pieces.isEmpty ? null : AppColors.brand,
+                        color: look.pieces.isEmpty ? const Color(0x1FFFFFFF) : null,
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Text(
+                        'Wear this',
+                        style: AppText.button.copyWith(
+                          color: look.pieces.isEmpty ? AppColors.textTertiary : AppColors.onPrimary,
+                        ),
+                      ),
                     ),
                   ),
                 ],
