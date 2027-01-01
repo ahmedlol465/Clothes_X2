@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
@@ -113,9 +114,35 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
     curve: Curves.easeOut,
   );
 
+  /// Share of the screen the styling canvas keeps when the chat is open.
+  /// The handle between the two panels drags this, and it is remembered.
+  static const _splitKey = 'sw.stylist.canvasFraction';
+  double _canvasFraction = 0.38;
+
+  void _loadSplit() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getDouble(_splitKey);
+    if (saved != null && mounted) {
+      setState(() => _canvasFraction = saved.clamp(0.2, 0.7));
+    }
+  }
+
+  void _dragSplit(double deltaY, double totalHeight) {
+    if (totalHeight <= 0) return;
+    setState(() {
+      _canvasFraction = (_canvasFraction + deltaY / totalHeight).clamp(0.2, 0.7);
+    });
+  }
+
+  void _saveSplit() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_splitKey, _canvasFraction);
+  }
+
   @override
   void initState() {
     super.initState();
+    _loadSplit();
     _scroll.addListener(_onScroll);
     _welcomeController.forward();
     // Refresh the shared wardrobe so the canvas picker and the header's
@@ -656,6 +683,12 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
             pieces: const <String>[],
             itemIds: saveIds,
           );
+    // While the keyboard is up the chat needs the whole body: splitting it with
+    // the canvas squeezed the conversation into one line and pushed the input
+    // away from the keyboard.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final canvasFlex = (_canvasFraction * 100).round();
+    final chatFlex = 100 - canvasFlex;
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
@@ -672,9 +705,19 @@ class _StylistDeskScreenState extends State<StylistDeskScreen>
             ),
             if (_showFan && _looks.isNotEmpty && !_isLoading)
               Expanded(child: _buildFlow(palette))
+            else if (keyboardOpen)
+              Expanded(child: _buildChat(palette))
             else ...[
-              Expanded(flex: 5, child: _buildCanvas(palette)),
-              Expanded(flex: 5, child: _buildChat(palette)),
+              Expanded(flex: canvasFlex, child: _buildCanvas(palette)),
+              _SplitHandle(
+                palette: palette,
+                onDrag: (dy) => _dragSplit(
+                  dy,
+                  MediaQuery.sizeOf(context).height,
+                ),
+                onDragEnd: _saveSplit,
+              ),
+              Expanded(flex: chatFlex, child: _buildChat(palette)),
             ],
           ],
         ),
@@ -2760,6 +2803,46 @@ class _FlowDotsState extends State<_FlowDots> with SingleTickerProviderStateMixi
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Draggable divider between the styling canvas and the chat.
+///
+/// Dragging up grows the chat and shrinks the look; dragging down does the
+/// reverse. The chosen split is written to SharedPreferences when the drag
+/// ends, so the screen opens the way the user left it.
+class _SplitHandle extends StatelessWidget {
+  const _SplitHandle({
+    required this.palette,
+    required this.onDrag,
+    required this.onDragEnd,
+  });
+
+  final _Palette palette;
+  final ValueChanged<double> onDrag;
+  final VoidCallback onDragEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: (d) => onDrag(d.delta.dy),
+      onVerticalDragEnd: (_) => onDragEnd(),
+      child: Container(
+        height: 22,
+        color: palette.background,
+        alignment: Alignment.center,
+        child: Container(
+          width: 44,
+          height: 4,
+          decoration: BoxDecoration(
+            color: palette.textTertiary.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(2),
           ),
         ),
       ),
