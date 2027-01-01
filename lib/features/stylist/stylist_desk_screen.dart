@@ -10,6 +10,7 @@ import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart' as app_models;
+import '../../core/speech/speech_input.dart';
 import '../../data/dto/mappers.dart';
 import 'outfit_fan.dart';
 import 'stylist_flow.dart';
@@ -2304,6 +2305,15 @@ class _Composer extends StatelessWidget {
   final VoidCallback onSend;
   final bool busy;
 
+  /// A dictated transcript lands in the input, ready to edit or send.
+  void onText(String text) {
+    final existing = controller.text.trim();
+    controller.text = existing.isEmpty ? text : '$existing $text';
+    controller.selection = TextSelection.collapsed(
+      offset: controller.text.length,
+    );
+  }
+
   /// Web and desktop keyboards have a real Enter key, so Enter sends; on mobile
   /// Enter inserts a newline and the send button submits instead.
   bool get _enterToSend =>
@@ -2360,8 +2370,76 @@ class _Composer extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Insets.sm),
+          _MicButton(palette: palette, enabled: !busy, onText: onText),
+          const SizedBox(width: Insets.sm),
           _SendButton(palette: palette, enabled: !busy, onTap: onSend),
         ],
+      ),
+    );
+  }
+}
+
+/// Dictation button: opens the system recogniser, which listens in Arabic,
+/// English or a mix without the user choosing a language, and drops the
+/// transcript into the input for review before it is sent.
+class _MicButton extends StatefulWidget {
+  const _MicButton({
+    required this.palette,
+    required this.enabled,
+    required this.onText,
+  });
+
+  final _Palette palette;
+  final bool enabled;
+  final ValueChanged<String> onText;
+
+  @override
+  State<_MicButton> createState() => _MicButtonState();
+}
+
+class _MicButtonState extends State<_MicButton> {
+  bool _listening = false;
+
+  Future<void> _listen() async {
+    if (_listening) return;
+    setState(() => _listening = true);
+    try {
+      final text = await SpeechInput.listen();
+      if (!mounted) return;
+      if (text != null) widget.onText(text);
+    } on SpeechInputException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _listening = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.enabled ? _listen : null,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: _listening
+              ? widget.palette.primary.withValues(alpha: 0.18)
+              : widget.palette.surfaceAlt,
+          shape: BoxShape.circle,
+          border: Border.all(color: widget.palette.border),
+        ),
+        child: Icon(
+          _listening ? Icons.mic : Icons.mic_none,
+          size: 20,
+          color: _listening
+              ? widget.palette.primary
+              : widget.palette.textSecondary,
+        ),
       ),
     );
   }
