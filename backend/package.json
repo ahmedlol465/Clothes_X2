@@ -12,7 +12,7 @@
   "scripts": {
     "start": "nest start",
     "dev": "nest start --watch",
-    "start:prod": "node dist/main.js",
+    "start:prod": "node scripts/ensure-db-user.js && node dist/main.js",
     "prebuild": "rimraf dist",
     "build": "nest build && node scripts/copy-assets.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -27,7 +27,8 @@
     "setup:models": "node scripts/setup-models.js",
     "vision:selftest": "node scripts/vision-selftest.js",
     "vision:eval": "node scripts/vision-eval.js",
-    "scrape": "ts-node -r tsconfig-paths/register src/scraping/scrape.cli.ts"
+    "scrape": "ts-node -r tsconfig-paths/register src/scraping/scrape.cli.ts",
+    "db:user": "node scripts/ensure-db-user.js"
   },
   "optionalDependencies": {
     "@huggingface/transformers": "^4.3.0"

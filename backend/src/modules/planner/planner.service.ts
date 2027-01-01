@@ -142,22 +142,59 @@ export class PlannerService {
     const occasion = body?.occasion || 'casual';
     const items = await this.userWardrobeLegacyItems(userId);
     const weather = await this.stylist.resolveWeather();
-    const generated = aiEngine.generateOutfits(items, {
-      occasion,
-      weather,
-      styleProfile: await this.contextService.styleProfile(userId),
-      count: 7,
-    });
+    const styleProfile = await this.contextService.styleProfile(userId);
+
+    // What each day is FOR belongs to the user ("Team Project Presentation",
+    // "Dinner with Friends"), so read it before the rows are replaced and put
+    // it back. Only the outfit is re-picked here; rewriting the label is a
+    // different bug.
+    const existing = await this.planRepo.find({ where: { userId } });
+    const occasionByDay = new Map(
+      existing.map((row) => [row.weekday, row.occasion]),
+    );
+
+    // One outfit per day, rotated off the pieces the previous days already
+    // used. `generateOutfits` returns fewer than `count` results for a small
+    // wardrobe, and the old code then stamped that single result onto all
+    // seven days - the whole week came back as one look. Rotating through the
+    // pieces keeps the week varied; when the wardrobe genuinely cannot dress
+    // seven different days we repeat, which is honest.
+    const usedKeys = new Set<string>();
+    const recentItemIds: string[] = [];
+    const keyOf = (o: any) =>
+      (Array.isArray(o?.itemIds) ? [...o.itemIds].sort().join('|') : '') ||
+      String(o?.id ?? '');
+
+    const pickDay = (): any => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const batch = aiEngine.generateOutfits(items, {
+          occasion,
+          weather,
+          styleProfile,
+          count: 4,
+          excludeIds: recentItemIds.slice(-(attempt + 1) * 4),
+        });
+        const fresh = batch.find((o: any) => !usedKeys.has(keyOf(o)));
+        const chosen = fresh ?? batch[0] ?? null;
+        if (chosen) return chosen;
+        if (recentItemIds.length) recentItemIds.length = 0;
+      }
+      return null;
+    };
 
     const days = WEEKDAYS.map(
       (weekday, index): Partial<WeeklyPlan> => {
-        const pick = generated[index % Math.max(1, generated.length)];
+        const pick = pickDay();
+        if (pick) {
+          usedKeys.add(keyOf(pick));
+          for (const id of pick.itemIds ?? []) recentItemIds.push(id);
+        }
         return {
           id: uuidv4(),
           userId,
           weekday,
           date: null,
-          occasion: OCCASIONS[index],
+          occasion: occasionByDay.get(weekday) ?? OCCASIONS[index],
           outfitName: String(pick?.name ?? '') || 'Planned look',
           image: pick?.image || null,
           outfitId: pick?.id || null,
