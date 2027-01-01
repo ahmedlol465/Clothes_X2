@@ -7,6 +7,7 @@ import { execFile } from 'child_process';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import sharp, { OverlayOptions } from 'sharp';
 
+import { readRepoAsset } from '../../common/repo-assets';
 import { readStoredImage, STORAGE_DIR } from '../../common/storage/storage';
 import { removePlainBackground } from '../shop/cutout.util';
 import { OutfitsService } from '../outfits/outfits.service';
