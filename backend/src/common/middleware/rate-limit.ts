@@ -86,6 +86,10 @@ export function createRateLimiter(now: () => number = () => Date.now()) {
       if (entry.count >= limit) {
         const retryAfter = Math.ceil((entry.resetAt - t) / 1000);
         res.set('Retry-After', String(retryAfter));
+        // The limit is reported on the refusal too, not only on the passes
+        // before it, so a client can see what it hit.
+        res.set('X-RateLimit-Limit', String(limit));
+        res.set('X-RateLimit-Remaining', '0');
         return res.status(429).json({
           error: 'Too many failed sign-in attempts. Please try again in a few seconds.',
           retryAfter,
@@ -109,6 +113,8 @@ export function createRateLimiter(now: () => number = () => Date.now()) {
     if (entry.count > limit) {
       const retryAfter = Math.ceil((entry.resetAt - t) / 1000);
       res.set('Retry-After', String(retryAfter));
+      res.set('X-RateLimit-Limit', String(limit));
+      res.set('X-RateLimit-Remaining', '0');
       return res.status(429).json({ error: 'Too many requests. Please slow down.', retryAfter });
     }
     res.set('X-RateLimit-Limit', String(limit));
