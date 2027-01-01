@@ -14,7 +14,6 @@ import { OutfitsService } from '../outfits/outfits.service';
 const COLLAGE_DIR = path.join(STORAGE_DIR, 'collages');
 // Repo-root assets: imageUrl values like `assets/images/x.jpg` are the
 // Flutter bundle's files, which live next to backend/ in the repo.
-const REPO_ASSETS = path.resolve(__dirname, '../../../../assets');
 
 /** Bumped whenever the layout changes so old cached files are not reused. */
 const LAYOUT_VERSION = 'v6-flatlay';
@@ -301,12 +300,8 @@ export class CollageService {
     if (!imageUrl) return null;
     const stored = readStoredImage(imageUrl);
     if (stored) return stored;
-    if (imageUrl.startsWith('assets/')) {
-      const file = path.join(REPO_ASSETS, imageUrl.slice('assets/'.length));
-      if (file.startsWith(REPO_ASSETS) && fs.existsSync(file)) {
-        return fs.readFileSync(file);
-      }
-    }
-    return null;
+    // Seeded items point at the app's bundled images; read the same file from
+    // whichever copy of assets this deployment ships (see repo-assets).
+    return imageUrl.startsWith('assets/') ? readRepoAsset(imageUrl) : null;
   }
 }

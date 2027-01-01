@@ -5,15 +5,13 @@ import * as path from 'path';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import sharp from 'sharp';
 
+import { readRepoAsset, repoAssetPath } from '../../common/repo-assets';
 import { readStoredImage, STORAGE_DIR } from '../../common/storage/storage';
 import { CollageService } from '../collage/collage.service';
 import { OutfitsService } from '../outfits/outfits.service';
 
 const TRYON_DIR = path.join(STORAGE_DIR, 'tryon');
-// Repo-root assets: imageUrl values like `assets/images/x.jpg` are the
-// Flutter bundle's files, which live next to backend/ in the repo.
-const REPO_ASSETS = path.resolve(__dirname, '../../../../assets');
-const PERSON_ASSET = path.join(REPO_ASSETS, 'images', 'tryon_person.jpg');
+
 /**
  * Bundled stand-ins for slots the outfit (or wardrobe) lacks, chosen to
  * match the outfit's own formality: a casual look gets sneakers and no
@@ -22,12 +20,12 @@ const PERSON_ASSET = path.join(REPO_ASSETS, 'images', 'tryon_person.jpg');
  */
 const DEFAULTS = {
   casual: {
-    shoes: path.join(REPO_ASSETS, 'images', 'sneakers_minimal.jpg'),
+    shoes: 'images/sneakers_minimal.jpg',
     belt: null as string | null, // joggers and tees take no belt
   },
   formal: {
-    shoes: path.join(REPO_ASSETS, 'images', 'shoes_black_loafers.jpg'),
-    belt: path.join(REPO_ASSETS, 'images', 'accessory_belt_black.jpg'),
+    shoes: 'images/shoes_black_loafers.jpg',
+    belt: 'images/accessory_belt_black.jpg',
   },
 };
 
@@ -159,7 +157,8 @@ export class TryonService {
     if (!accountId || !token) {
       throw new Error('CF_ACCOUNT_ID / CF_API_TOKEN not configured');
     }
-    if (!fs.existsSync(PERSON_ASSET)) {
+    const personAsset = repoAssetPath('images/tryon_person.jpg');
+    if (!personAsset) {
       throw new Error('person base image missing');
     }
 
@@ -168,14 +167,14 @@ export class TryonService {
       throw new Error('outfit has no top or bottom to wear');
     }
     for (const asset of [DEFAULTS.casual.shoes, DEFAULTS.formal.shoes]) {
-      if (!fs.existsSync(asset)) throw new Error('default garment missing');
+      if (!repoAssetPath(asset)) throw new Error('default garment missing');
     }
 
     // Input 0: the person. Input 1: top, or top + outerwear side by side
     // when the outfit layers. Input 2: bottoms. Input 3: shoes and
     // accessory side by side (four inputs max).
     const inputs: Buffer[] = [
-      await this.downscale(fs.readFileSync(PERSON_ASSET)),
+      await this.downscale(fs.readFileSync(personAsset)),
     ];
     let prompt = PROMPT_NO_LAYER;
     if (slots.top && slots.outerwear) {
@@ -196,10 +195,10 @@ export class TryonService {
     if (slots.shoes) {
       extras.push(slots.shoes.bytes);
     } else {
-      extras.push(fs.readFileSync(DEFAULTS[formality].shoes));
+      extras.push(readRepoAsset(DEFAULTS[formality].shoes)!);
     }
     if (!slots.accessory && formality === 'formal' && DEFAULTS.formal.belt) {
-      extras.push(fs.readFileSync(DEFAULTS.formal.belt));
+      extras.push(readRepoAsset(DEFAULTS.formal.belt)!);
       wantsBelt = true;
     } else if (slots.accessory) {
       extras.push(slots.accessory!.bytes);
@@ -298,12 +297,6 @@ export class TryonService {
     if (!imageUrl) return null;
     const stored = readStoredImage(imageUrl);
     if (stored) return stored;
-    if (imageUrl.startsWith('assets/')) {
-      const file = path.join(REPO_ASSETS, imageUrl.slice('assets/'.length));
-      if (file.startsWith(REPO_ASSETS) && fs.existsSync(file)) {
-        return fs.readFileSync(file);
-      }
-    }
-    return null;
+    return imageUrl.startsWith('assets/') ? readRepoAsset(imageUrl) : null;
   }
 }
