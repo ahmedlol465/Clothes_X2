@@ -206,6 +206,35 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) _refreshToday();
   }
 
+  /// The five quick actions, in display order.
+  List<Widget> _quickActions(BuildContext context) => [
+    _QuickAction(
+      icon: SwIcon.plus,
+      label: 'Add Clothes',
+      onTap: () => _push(context, Routes.addClothing),
+    ),
+    _QuickAction(
+      icon: SwIcon.sparkle,
+      label: 'AI Stylist',
+      onTap: () => widget.onOpenTab(ShellTab.stylist),
+    ),
+    _QuickAction(
+      icon: SwIcon.calendar,
+      label: 'Plan Outfit',
+      onTap: () => _push(context, Routes.outfitPlanner),
+    ),
+    _QuickAction(
+      icon: SwIcon.shirt,
+      label: 'My Wardrobe',
+      onTap: () => widget.onOpenTab(ShellTab.wardrobe),
+    ),
+    _QuickAction(
+      icon: SwIcon.bag,
+      label: 'Avatar Stylist',
+      onTap: () => _push(context, Routes.outfitStudio),
+    ),
+  ];
+
   void _push(BuildContext context, String routeName, {Object? arguments}) {
     Navigator.of(context).pushNamed(routeName, arguments: arguments);
   }
@@ -299,9 +328,10 @@ class _HomeScreenState extends State<HomeScreen> {
               // Today row: what is today for him? Pre-selected from the
               // onboarding answers; one tap re-dresses the day.
               SizedBox(
-                height: 40,
+                height: 48,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
                   padding: const EdgeInsets.symmetric(
                     horizontal: Insets.gutter,
                   ),
@@ -333,40 +363,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text('Quick Actions', style: AppText.h4),
                     const SizedBox(height: Insets.md),
-                    GridView.count(
-                      crossAxisCount: 2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: Insets.md,
-                      crossAxisSpacing: Insets.md,
-                      childAspectRatio: 2.55,
-                      children: [
-                        _QuickAction(
-                          icon: SwIcon.plus,
-                          label: 'Add Clothes',
-                          onTap: () => _push(context, Routes.addClothing),
-                        ),
-                        _QuickAction(
-                          icon: SwIcon.sparkle,
-                          label: 'AI Stylist',
-                          onTap: () => widget.onOpenTab(ShellTab.stylist),
-                        ),
-                        _QuickAction(
-                          icon: SwIcon.calendar,
-                          label: 'Plan Outfit',
-                          onTap: () => _push(context, Routes.outfitPlanner),
-                        ),
-                        _QuickAction(
-                          icon: SwIcon.shirt,
-                          label: 'My Wardrobe',
-                          onTap: () => widget.onOpenTab(ShellTab.wardrobe),
-                        ),
-                        _QuickAction(
-                          icon: SwIcon.bag,
-                          label: 'Avatar Stylist',
-                          onTap: () => _push(context, Routes.outfitStudio),
-                        ),
-                      ],
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        const gap = Insets.md;
+                        final tileWidth = (constraints.maxWidth - gap) / 2;
+                        return Wrap(
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: [
+                            for (final action in _quickActions(context))
+                              SizedBox(
+                                width: tileWidth,
+                                height: tileWidth / 2.55,
+                                child: action,
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: Insets.md),
                     if (event != null)
