@@ -101,14 +101,12 @@ class OutfitsController extends ChangeNotifier {
     } catch (_) {
       // GPS failed — fall through to the IP lookup below.
     }
-    try {
-      final ip = await ipCoords();
-      if (ip != null) {
-        return await _api.weather(city: ip.city, lat: ip.lat, lon: ip.lon);
-      }
-    } catch (_) {
-      // IP lookup failed — fall through to the default city below.
-    }
+    // No GPS fix: ask the backend for its configured default city rather than
+    // guessing from the public IP. A datacenter, campus NAT or VPN address
+    // geolocates to wherever the provider is hosted — the demo machine was
+    // resolved to Boardman, Oregon and the home screen offered a 0C outfit for
+    // Cairo. The backend default (DEFAULT_LOCATION, Cairo here) is the honest
+    // fallback; `ipCoords` stays available for callers that want it.
     return _api.weather();
   }
 
