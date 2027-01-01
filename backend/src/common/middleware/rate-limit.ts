@@ -2,17 +2,37 @@
  * In-memory per-IP, per-endpoint limiter (single process, no extra dependency).
  * Stricter limits where abuse is costly: auth, AI, and the image cutout
  * (CPU-heavy and public).
+ *
+ * Sign-in is counted on FAILURE only. A successful sign-in proves the caller
+ * knows the password, so it is not abuse — counting it locked people out of
+ * their own account after a handful of sign-ins in a minute, and behind one
+ * shared network address (a university NAT, a demo room, a phone hotspot) every
+ * person's attempts land in the same per-IP bucket. A wrong password still
+ * costs an attempt, so guessing is limited exactly as before.
+ *
+ * Limits are per IP and per endpoint. Override any of them with the env vars
+ * below; there is no per-account counter, so a 429 never locks the account
+ * itself, only that address for the rest of the one-minute window.
  */
 export const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+
+function envLimit(name: string, fallback: number): number {
+  const raw = Number.parseInt(String(process.env[name] ?? ''), 10);
+  return Number.isFinite(raw) && raw > 0 ? raw : fallback;
+}
+
 export const RATE_LIMIT_RULES: Record<string, number> = {
-  '/auth/login': 5,
-  '/auth/register': 3,
-  '/auth/refresh': 10,
-  '/ai/': 20,
-  '/shop/cutout': 60,
+  '/auth/login': envLimit('RATE_LIMIT_AUTH_LOGIN', 10),
+  '/auth/register': envLimit('RATE_LIMIT_AUTH_REGISTER', 3),
+  '/auth/refresh': envLimit('RATE_LIMIT_AUTH_REFRESH', 10),
+  '/ai/': envLimit('RATE_LIMIT_AI', 20),
+  '/shop/cutout': envLimit('RATE_LIMIT_CUTOUT', 60),
 };
 /** Ordinary endpoints share one bucket per IP; a home screen alone makes 10+ calls. */
-export const RATE_LIMIT_DEFAULT = 600;
+export const RATE_LIMIT_DEFAULT = envLimit('RATE_LIMIT_DEFAULT', 600);
+
+/** Endpoints where only a failed response counts against the caller. */
+const FAILURE_ONLY = new Set(['/auth/login']);
 
 function ruleFor(path: string): string | null {
   for (const prefix of Object.keys(RATE_LIMIT_RULES)) {
@@ -30,11 +50,34 @@ export function createRateLimiter(now: () => number = () => Date.now()) {
     const limit = rule ? RATE_LIMIT_RULES[rule] : RATE_LIMIT_DEFAULT;
     const key = `${ip}:${rule ?? 'other'}`;
     const t = now();
-    const entry = buckets.get(key) || { count: 0, resetAt: t + RATE_LIMIT_WINDOW_MS };
-    if (t > entry.resetAt) {
-      entry.count = 0;
-      entry.resetAt = t + RATE_LIMIT_WINDOW_MS;
+    let entry = buckets.get(key);
+    if (!entry || t > entry.resetAt) {
+      entry = { count: 0, resetAt: t + RATE_LIMIT_WINDOW_MS };
+      buckets.set(key, entry);
     }
+
+    if (rule && FAILURE_ONLY.has(rule)) {
+      if (entry.count >= limit) {
+        const retryAfter = Math.ceil((entry.resetAt - t) / 1000);
+        res.set('Retry-After', String(retryAfter));
+        return res.status(429).json({
+          error: 'Too many failed sign-in attempts. Please try again in a few seconds.',
+          retryAfter,
+        });
+      }
+      res.set('X-RateLimit-Limit', String(limit));
+      res.set('X-RateLimit-Remaining', String(Math.max(0, limit - entry.count)));
+      // Count the attempt only once we know it failed.
+      if (typeof res.on === 'function') {
+        res.on('finish', () => {
+          if (Number(res.statusCode) < 400) return;
+          const current = buckets.get(key);
+          if (current && now() <= current.resetAt) current.count += 1;
+        });
+      }
+      return next();
+    }
+
     entry.count++;
     buckets.set(key, entry);
     if (entry.count > limit) {
