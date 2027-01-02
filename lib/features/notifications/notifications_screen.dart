@@ -8,7 +8,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../data/app_state.dart';
-import 'orders_screen.dart';
+import '../orders/orders_screen.dart';
 
 /// Order status updates for the customer.
 ///
