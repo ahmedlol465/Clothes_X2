@@ -91,7 +91,13 @@ describe('PlannerService', () => {
     it('deletes only the current user plans, inserts 7 owned rows, and reads back user-scoped', async () => {
       const harness = createHarness();
       (aiEngine.generateOutfits as jest.Mock).mockReturnValue([
-        { id: 'outfit-1', name: 'Look 1', image: 'look-1.jpg' },
+        {
+          id: 'outfit-1',
+          name: 'Sharp Layered Look',
+          image: 'look-1.jpg',
+          itemIds: ['a', 'b', 'c'],
+          pieces: ['Navy Blazer', 'Grey Trousers', 'Brown Loafers'],
+        },
       ]);
       // The user's own labels for two of the days: a re-plan re-picks the
       // outfit, it does not rewrite what the day is for.
@@ -146,6 +152,11 @@ describe('PlannerService', () => {
       expect(rows[0].occasion).toBe('Team Project Presentation');
       expect(rows[1].occasion).toBe('Group Study');
       expect(rows[2].occasion).toBe('Casual');
+      // Named from the garments, and each day differs from the ones before it
+      // instead of seven days of the engine's one label.
+      expect(rows[0].outfitName).toBe('Navy Blazer and Grey Trousers');
+      expect(rows[1].outfitName).toBe('Navy Blazer and Brown Loafers');
+      expect(new Set(rows.map((row) => row.outfitName)).size).toBeGreaterThan(1);
 
       expect(harness.txRepo.find).toHaveBeenCalledWith({
         where: { userId: USER_ID },
