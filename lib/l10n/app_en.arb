@@ -279,5 +279,9 @@
   "enterHeightError": "Please enter your height in cm (90 to 250).",
   "enterWeightError": "Please enter your weight in kg (25 to 300).",
   "sessionExpired": "Your session expired. Please sign in again.",
-  "couldNotSave": "Could not save. Check your connection and try again."
+  "couldNotSave": "Could not save. Check your connection and try again.",
+  "occasionCasual": "Casual",
+  "occasionSmartCasual": "Smart casual",
+  "occasionFormalWear": "Formal",
+  "occasionDate": "Date"
 }

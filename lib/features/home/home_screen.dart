@@ -120,13 +120,15 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  static const _occasionChoices = <String, String>{
-    'Casual': 'casual',
-    'Work': 'work',
-    'Smart casual': 'smart casual',
-    'Formal': 'formal',
-    'Date': 'date',
-  };
+  /// The chips are (value, label) pairs so the label can be translated while
+  /// the value the app sends stays the same in every language.
+  List<(String, String)> _occasionChoices(AppLocalizations l10n) => [
+        ('casual', l10n.occasionCasual),
+        ('work', l10n.occasionWork),
+        ('smart casual', l10n.occasionSmartCasual),
+        ('formal', l10n.occasionFormalWear),
+        ('date', l10n.occasionDate),
+      ];
 
   Future<void> _showOnboardingSheet() async {
     if (!mounted) return;
@@ -342,16 +344,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     horizontal: Insets.gutter,
                   ),
                   children: [
-                    for (final e in _occasionChoices.entries)
+                    for (final (value, label)
+                        in _occasionChoices(AppLocalizations.of(context)))
                       Padding(
                         padding: const EdgeInsetsDirectional.only(end: Insets.sm),
                         child: ChoiceChip(
-                          label: Text(e.key),
+                          label: Text(label),
                           selected: _outfitsController.todayOccasion
                                   .toLowerCase() ==
-                              e.value,
+                              value,
                           onSelected: (_) {
-                            _outfitsController.todayOccasion = e.value;
+                            _outfitsController.todayOccasion = value;
                             _refreshToday();
                           },
                         ),

@@ -265,5 +265,9 @@
   "enterHeightError": "أدخل طولك بالسنتيمتر (٩٠ إلى ٢٥٠).",
   "enterWeightError": "أدخل وزنك بالكيلوغرام (٢٥ إلى ٣٠٠).",
   "sessionExpired": "انتهت جلستك. سجّل الدخول مرة أخرى.",
-  "couldNotSave": "تعذّر الحفظ. تحقق من اتصالك وحاول مرة أخرى."
+  "couldNotSave": "تعذّر الحفظ. تحقق من اتصالك وحاول مرة أخرى.",
+  "occasionCasual": "كاجوال",
+  "occasionSmartCasual": "كاجوال أنيق",
+  "occasionFormalWear": "رسمي",
+  "occasionDate": "موعد"
 }

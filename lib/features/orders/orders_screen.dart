@@ -26,7 +26,9 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen> {
   List<Map<String, dynamic>>? _orders;
-  String? _error;
+  /// True when the last load failed. The sentence shown for it is built at
+  /// render time so it follows the app's language.
+  bool _failed = false;
   bool _loading = false;
 
   @override
@@ -41,7 +43,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     if (_loading) return;
     setState(() {
       _loading = true;
-      _error = null;
+      _failed = false;
     });
     try {
       final res = await AppState.instance.api.shopOrders();
@@ -57,7 +59,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load your orders.';
+        _failed = true;
         _loading = false;
       });
     }
@@ -91,8 +93,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   Insets.xxl,
                 ),
                 children: [
-                  if (_error != null) _ErrorRow(message: _error!, onRetry: _load),
-                  if (orders == null && _error == null)
+                  if (_failed)
+                    _ErrorRow(
+                      message: AppLocalizations.of(context).ordersLoadFailed,
+                      onRetry: _load,
+                    ),
+                  if (orders == null && !_failed)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: Insets.xxl),
                       child: Center(child: CircularProgressIndicator()),
