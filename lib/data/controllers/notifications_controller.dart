@@ -61,8 +61,12 @@ class NotificationsController extends ChangeNotifier {
   /// opening the list does not swallow the update.
   Map<String, String> _latest = {};
 
+  /// True once the person has opened the list for the updates on screen. The
+  /// rows stay visible; only the badge goes quiet.
+  bool _marked = false;
+
   /// Orders whose status the person has not looked at yet.
-  int get unread => updates.length;
+  int get unread => _marked ? 0 : updates.length;
 
   Future<void> refresh() async {
     if (loading) return;
@@ -116,6 +120,7 @@ class NotificationsController extends ChangeNotifier {
         }
       }
       updates = found;
+      _marked = false;
       error = null;
       _status.markOnline();
     } catch (_) {
@@ -129,7 +134,7 @@ class NotificationsController extends ChangeNotifier {
   /// Opening the list is what marks them read.
   Future<void> markSeen() async {
     if (updates.isEmpty) return;
-    updates = [];
+    _marked = true;
     notifyListeners();
     if (_latest.isEmpty) return;
     try {
