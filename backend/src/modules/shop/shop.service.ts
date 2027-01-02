@@ -83,7 +83,14 @@ export class ShopService {
     if (Number.isFinite(maxPrice) && maxPrice > 0) {
       qb.andWhere('p.price <= :maxPrice', { maxPrice: maxPrice / (1 + SHOP_MARKUP_PERCENT / 100) });
     }
-    if (q) qb.andWhere('p.name LIKE :q', { q: `%${q}%` });
+    if (q) {
+      // Search the whole catalog server-side, across the fields a person
+      // would type: the piece, the store, the category and the colour.
+      qb.andWhere(
+        '(p.name LIKE :q OR p.store LIKE :q OR p.category LIKE :q OR p.color LIKE :q)',
+        { q: `%${q}%` },
+      );
+    }
     if (query?.inStock !== 'all') qb.andWhere('p.inStock = true');
     const { limit, offset } = pageParams(query);
     const [rows, total] = await qb.skip(offset).take(limit).getManyAndCount();

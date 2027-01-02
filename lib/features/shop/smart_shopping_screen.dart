@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -799,12 +801,42 @@ class _CatalogSectionState extends State<_CatalogSection> {
   ];
 
   String _category = 'All';
+  String _query = '';
   List<ShoppingPick>? _products;
+  final _search = TextEditingController();
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+    _search.addListener(_onSearch);
     _load();
+  }
+
+  /// Search runs on the server (`GET /shop/products?q=`), not over the rows
+  /// already on screen, so it reaches the whole catalog and not just the
+  /// first page of it. Typing is debounced so a word is one request.
+  void _onSearch() {
+    final next = _search.text.trim();
+    if (next == _query) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      setState(() {
+        _query = next;
+        _products = null;
+      });
+      _load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search
+      ..removeListener(_onSearch)
+      ..dispose();
+    super.dispose();
   }
 
   ShoppingPick _map(Map j) => ShoppingPick(
@@ -833,6 +865,7 @@ class _CatalogSectionState extends State<_CatalogSection> {
     try {
       final rows = await widget.shopController.api.shopProducts(
         category: _category == 'All' ? null : _category,
+        q: _query.isEmpty ? null : _query,
       );
       if (mounted) {
         setState(() => _products = [for (final r in rows) _map(r as Map)]);
@@ -851,6 +884,42 @@ class _CatalogSectionState extends State<_CatalogSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('CATALOG', style: AppText.overline),
+          const SizedBox(height: Insets.md),
+          TextField(
+            controller: _search,
+            style: AppText.field,
+            cursorColor: AppColors.primary,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Search the shop...',
+              hintStyle: AppText.fieldHint,
+              prefixIcon: const Padding(
+                padding:
+                    EdgeInsetsDirectional.only(start: Insets.lg, end: Insets.md),
+                child: SwIconView(
+                  SwIcon.search,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
+              ),
+              prefixIconConstraints:
+                  const BoxConstraints(minWidth: 0, minHeight: 0),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        _search.clear();
+                      },
+                      icon: const Icon(Icons.close, size: 18),
+                      color: AppColors.textTertiary,
+                      tooltip: 'Clear search',
+                    ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: Insets.lg,
+                vertical: Insets.lg,
+              ),
+            ),
+          ),
           const SizedBox(height: Insets.md),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -887,17 +956,30 @@ class _CatalogSectionState extends State<_CatalogSection> {
             // the usual cause is a backend whose demo store was never seeded.
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Insets.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('No products here yet.', style: AppText.bodyStrong),
-                  const SizedBox(height: Insets.sm),
-                  Text(
-                    'The store catalog on your server is empty. Load the demo catalog with `npm run seed` in the backend folder, then reopen this screen.',
-                    style: AppText.caption,
-                  ),
-                ],
-              ),
+              child: _query.isEmpty
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('No products here yet.', style: AppText.bodyStrong),
+                        const SizedBox(height: Insets.sm),
+                        Text(
+                          'The store catalog on your server is empty. Load the demo catalog with `npm run seed` in the backend folder, then reopen this screen.',
+                          style: AppText.caption,
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Nothing matches "$_query".',
+                            style: AppText.bodyStrong),
+                        const SizedBox(height: Insets.sm),
+                        Text(
+                          'Try a shorter word, or clear the search to see the whole catalog.',
+                          style: AppText.caption,
+                        ),
+                      ],
+                    ),
             )
           else
             GridView.count(
