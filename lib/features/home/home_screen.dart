@@ -18,6 +18,7 @@ import '../../data/backend_status.dart';
 import '../../data/models.dart';
 import '../shell/main_shell.dart';
 import '../stylist/outfit_fan.dart';
+import '../../l10n/app_localizations.dart';
 import 'home_hero.dart';
 
 /// Frame 7 - the dashboard shown after sign in.
@@ -149,9 +150,9 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Two quick questions', style: AppText.h4),
+              Text(AppLocalizations.of(ctx).twoQuickQuestions, style: AppText.h4),
               const SizedBox(height: Insets.md),
-              Text('What does a usual day look like?', style: AppText.cardTitle),
+              Text(AppLocalizations.of(ctx).usualDayQuestion, style: AppText.cardTitle),
               Wrap(spacing: Insets.sm, children: [
                 for (final e in const {
                   'University': 'university',
@@ -166,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
               ]),
               const SizedBox(height: Insets.md),
-              Text('How often are your days formal?', style: AppText.cardTitle),
+              Text(AppLocalizations.of(ctx).formalDaysQuestion, style: AppText.cardTitle),
               Wrap(spacing: Insets.sm, children: [
                 for (final e in const {
                   'Rarely': 'rarely',
@@ -186,7 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onPressed: usualDay == null || formalDays == null
                       ? null
                       : () => Navigator.of(ctx).pop(),
-                  child: const Text('Done'),
+                  child: Text(AppLocalizations.of(ctx).done),
                 ),
               ),
             ],
@@ -212,27 +213,27 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Widget> _quickActions(BuildContext context) => [
     _QuickAction(
       icon: SwIcon.plus,
-      label: 'Add Clothes',
+      label: AppLocalizations.of(context).addClothes,
       onTap: () => _push(context, Routes.addClothing),
     ),
     _QuickAction(
       icon: SwIcon.sparkle,
-      label: 'AI Stylist',
+      label: AppLocalizations.of(context).aiStylist,
       onTap: () => widget.onOpenTab(ShellTab.stylist),
     ),
     _QuickAction(
       icon: SwIcon.calendar,
-      label: 'Plan Outfit',
+      label: AppLocalizations.of(context).planOutfit,
       onTap: () => _push(context, Routes.outfitPlanner),
     ),
     _QuickAction(
       icon: SwIcon.shirt,
-      label: 'My Wardrobe',
+      label: AppLocalizations.of(context).myWardrobe,
       onTap: () => widget.onOpenTab(ShellTab.wardrobe),
     ),
     _QuickAction(
       icon: SwIcon.bag,
-      label: 'Avatar Stylist',
+      label: AppLocalizations.of(context).avatarStylist,
       onTap: () => _push(context, Routes.outfitStudio),
     ),
   ];
@@ -366,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Quick Actions', style: AppText.h4),
+                    Text(AppLocalizations.of(context).quickActions, style: AppText.h4),
                     const SizedBox(height: Insets.md),
                     LayoutBuilder(
                       builder: (context, constraints) {
@@ -401,8 +402,8 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Insets.gutter),
                 child: SwSectionHeader(
-                  title: 'Recently Added',
-                  actionLabel: 'See all',
+                  title: AppLocalizations.of(context).recentlyAdded,
+                  actionLabel: AppLocalizations.of(context).seeAll,
                   onAction: () => widget.onOpenTab(ShellTab.wardrobe),
                 ),
               ),
@@ -469,7 +470,7 @@ class _UpcomingEvent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = '${event['title'] ?? 'Upcoming event'}';
+    final title = '${event['title'] ?? AppLocalizations.of(context).upcomingEvent}';
     final when = '${event['startsAtRaw'] ?? event['startsAt'] ?? ''}';
     return SwCard(
       onTap: onTap,

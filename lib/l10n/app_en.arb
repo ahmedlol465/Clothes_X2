@@ -55,5 +55,40 @@
   "payCardWhop": "Card (Whop)",
   "payOpened": "Finish the payment in the page that opened. Your order is confirmed as paid once the payment provider tells us.",
   "payRedirectFailed": "Order placed, but the payment page could not open. It stays unpaid; you can pay on delivery.",
-  "payRateNote": "Online payments are charged in USD at the current exchange rate."
+  "payRateNote": "Online payments are charged in USD at the current exchange rate.",
+  "goodNight": "GOOD NIGHT",
+  "goodMorning": "GOOD MORNING",
+  "goodAfternoon": "GOOD AFTERNOON",
+  "goodEvening": "GOOD EVENING",
+  "greetingFallback": "THERE",
+  "yourLookTonight": "Your look\ntonight ",
+  "onAModel": "On a model",
+  "matchPercent": "{percent}% match",
+  "noLookYet": "No look yet",
+  "noLookYetAddPiece": "No look yet - add a piece",
+  "weatherUnavailable": "Weather unavailable - tap to retry",
+  "wearThis": "Wear this",
+  "tryAgain": "Try again",
+  "dressingModel": "Dressing the model. A new render takes up to a minute; a look that was already rendered comes back at once.",
+  "renderFailed": "The model render did not come back.",
+  "renderFailedDetail": "The server may be busy or the image model may be rate limited. The flat-lay look on Home is unaffected.",
+  "quickActions": "Quick Actions",
+  "recentlyAdded": "Recently Added",
+  "seeAll": "See all",
+  "addClothes": "Add Clothes",
+  "aiStylist": "AI Stylist",
+  "planOutfit": "Plan Outfit",
+  "myWardrobe": "My Wardrobe",
+  "avatarStylist": "Avatar Stylist",
+  "twoQuickQuestions": "Two quick questions",
+  "usualDayQuestion": "What does a usual day look like?",
+  "formalDaysQuestion": "How often are your days formal?",
+  "upcomingEvent": "Upcoming event",
+  "@matchPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

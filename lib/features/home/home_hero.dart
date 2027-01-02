@@ -8,6 +8,7 @@ import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../stylist/outfit_fan.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Home header + glass panel with today's 5-piece look (matches the Aurora mockup).
 class HomeRise extends StatelessWidget {
@@ -61,6 +62,7 @@ class _ModelRenderSheetState extends State<ModelRenderSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SafeArea(
       child: Container(
         margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -105,9 +107,7 @@ class _ModelRenderSheetState extends State<ModelRenderSheet> {
                             const CircularProgressIndicator(),
                             const SizedBox(height: 14),
                             Text(
-                              'Dressing the model. A new render takes up to a '
-                              'minute; a look that was already rendered comes '
-                              'back at once.',
+                              l10n.dressingModel,
                               textAlign: TextAlign.center,
                               style: AppText.caption,
                             ),
@@ -124,13 +124,11 @@ class _ModelRenderSheetState extends State<ModelRenderSheet> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('The model render did not come back.',
+                            Text(l10n.renderFailed,
                                 style: AppText.bodyStrong),
                             const SizedBox(height: 6),
                             Text(
-                              'The server may be busy or the image model may be '
-                              'rate limited. The flat-lay look on Home is '
-                              'unaffected.',
+                              l10n.renderFailedDetail,
                               textAlign: TextAlign.center,
                               style: AppText.caption,
                             ),
@@ -145,7 +143,7 @@ class _ModelRenderSheetState extends State<ModelRenderSheet> {
                                   gradient: AppColors.brand,
                                   borderRadius: BorderRadius.circular(24),
                                 ),
-                                child: Text('Try again',
+                                child: Text(l10n.tryAgain,
                                     style: AppText.button.copyWith(color: AppColors.onPrimary)),
                               ),
                             ),
@@ -201,17 +199,20 @@ class HomeHero extends StatelessWidget {
   /// How many order updates the person has not opened yet.
   final int unreadUpdates;
 
-  static String _greet() {
+  static String _greet(AppLocalizations l10n) {
     final h = DateTime.now().hour;
-    if (h < 5) return 'GOOD NIGHT';
-    if (h < 12) return 'GOOD MORNING';
-    if (h < 18) return 'GOOD AFTERNOON';
-    return 'GOOD EVENING';
+    if (h < 5) return l10n.goodNight;
+    if (h < 12) return l10n.goodMorning;
+    if (h < 18) return l10n.goodAfternoon;
+    return l10n.goodEvening;
   }
 
   @override
   Widget build(BuildContext context) {
-    final first = name.trim().isEmpty ? 'THERE' : name.trim().split(' ').first.toUpperCase();
+    final l10n = AppLocalizations.of(context);
+    final first = name.trim().isEmpty
+        ? l10n.greetingFallback
+        : name.trim().split(' ').first.toUpperCase();
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
       child: Column(
@@ -223,7 +224,7 @@ class HomeHero extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text('${_greet()}, $first',
+                  child: Text('${_greet(l10n)}, $first',
                       style: AppText.overline.copyWith(color: AppColors.textSecondary, letterSpacing: 2.4)),
                 ),
                 if (onNotifications != null) ...[
@@ -295,7 +296,7 @@ class HomeHero extends StatelessWidget {
             delay: 80,
             child: Text.rich(
               TextSpan(children: [
-                const TextSpan(text: 'Your look\ntonight '),
+                TextSpan(text: l10n.yourLookTonight),
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: SwIconView(SwIcon.sparkle, size: 30, color: AppColors.primaryLight),
@@ -339,7 +340,7 @@ class HomeHero extends StatelessWidget {
                           children: [
                             SwIconView(SwIcon.sparkle, size: 15, color: AppColors.primaryLight),
                             const SizedBox(width: 6),
-                            Text('On a model',
+                            Text(l10n.onAModel,
                                 style: AppText.labelStrong.copyWith(color: AppColors.primaryLight)),
                           ],
                         ),
@@ -371,14 +372,14 @@ class HomeHero extends StatelessWidget {
                         // failed, so the card says what is actually missing.
                         Text(
                           look.pieces.isEmpty
-                              ? 'No look yet - add a piece'
-                              : '${look.match}% match',
+                              ? l10n.noLookYetAddPiece
+                              : l10n.matchPercent(look.match),
                           style: AppText.bodyStrong,
                         ),
                         GestureDetector(
                           onTap: weatherLine == null ? onRetryWeather : null,
                           child: Text(
-                            weatherLine ?? 'Weather unavailable - tap to retry',
+                            weatherLine ?? l10n.weatherUnavailable,
                             style: AppText.caption.copyWith(fontSize: 11),
                           ),
                         ),
@@ -406,7 +407,7 @@ class HomeHero extends StatelessWidget {
                         borderRadius: BorderRadius.circular(28),
                       ),
                       child: Text(
-                        'Wear this',
+                        l10n.wearThis,
                         style: AppText.button.copyWith(
                           color: look.pieces.isEmpty ? AppColors.textTertiary : AppColors.onPrimary,
                         ),
