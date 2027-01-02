@@ -188,6 +188,25 @@ export class PlannerService {
       return fallback;
     };
 
+    // The engine names every look it builds for one occasion the same thing
+    // ("Sharp Layered Look"), which reads like a hardcoded label once seven
+    // days carry it. Name the day after the garments that are actually in the
+    // picture instead: the dominant piece, then the first other piece that
+    // makes this day's name different from the ones already used. Deterministic
+    // and model-free, so the week reads the same every time it is opened.
+    const usedLabels = new Set<string>();
+    const labelFor = (pick: any): string => {
+      const pieces: string[] = (Array.isArray(pick?.pieces) ? pick.pieces : [])
+        .filter((n: any) => typeof n === 'string' && n.trim().length > 0);
+      if (!pieces.length) return 'Planned look';
+      if (pieces.length === 1) return pieces[0];
+      for (let i = 1; i < pieces.length; i += 1) {
+        const candidate = `${pieces[0]} and ${pieces[i]}`;
+        if (!usedLabels.has(candidate)) return candidate;
+      }
+      return pieces[0];
+    };
+
     const days = WEEKDAYS.map(
       (weekday, index): Partial<WeeklyPlan> => {
         const pick = pickDay();
@@ -195,13 +214,15 @@ export class PlannerService {
           usedKeys.add(keyOf(pick));
           for (const id of pick.itemIds ?? []) usedItemIds.add(id);
         }
+        const name = labelFor(pick);
+        usedLabels.add(name);
         return {
           id: uuidv4(),
           userId,
           weekday,
           date: null,
           occasion: occasionByDay.get(weekday) ?? OCCASIONS[index],
-          outfitName: String(pick?.name ?? '') || 'Planned look',
+          outfitName: name,
           image: pick?.image || null,
           outfitId: pick?.id || null,
           isToday: index === 0,
