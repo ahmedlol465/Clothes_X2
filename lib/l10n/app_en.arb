@@ -114,5 +114,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "plannerTitle": "Outfit Planner",
+  "plannerSubtitle": "Schedule your style for the week",
+  "planningWeek": "Planning your week…",
+  "planWeekFor": "Plan the week for",
+  "planReplacesWeek": "This replaces all seven days with new looks.",
+  "occasionEveryday": "Everyday",
+  "occasionWork": "Work",
+  "occasionFormal": "Formal",
+  "occasionDateNight": "Date night",
+  "occasionSport": "Sport",
+  "recommended": "Recommended",
+  "styledFromPieces": "Styled from your active pieces",
+  "useThisOutfit": "Use This Outfit"
 }

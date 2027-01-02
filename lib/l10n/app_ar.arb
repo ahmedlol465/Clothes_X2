@@ -100,5 +100,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "plannerTitle": "مخطط الإطلالات",
+  "plannerSubtitle": "رتّب أناقتك للأسبوع",
+  "planningWeek": "جارٍ تخطيط أسبوعك…",
+  "planWeekFor": "خطّط الأسبوع لـ",
+  "planReplacesWeek": "سيستبدل هذا أيام الأسبوع السبعة بإطلالات جديدة.",
+  "occasionEveryday": "كل يوم",
+  "occasionWork": "العمل",
+  "occasionFormal": "رسمي",
+  "occasionDateNight": "موعد مسائي",
+  "occasionSport": "رياضة",
+  "recommended": "مقترح",
+  "styledFromPieces": "منسّقة من قطعك الحالية",
+  "useThisOutfit": "استخدم هذه الإطلالة"
 }

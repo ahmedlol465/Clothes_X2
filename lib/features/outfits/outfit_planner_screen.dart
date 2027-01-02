@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
 import '../../app.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -71,12 +73,13 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
   /// The filter used to be decoration. It now re-plans the week for a chosen
   /// occasion, which is the only thing a week view can usefully be filtered by.
   Future<void> _pickOccasion() async {
-    const occasions = {
-      'Everyday': 'casual',
-      'Work': 'work',
-      'Formal': 'formal',
-      'Date night': 'date',
-      'Sport': 'sport',
+    final l10n = AppLocalizations.of(context);
+    final occasions = {
+      l10n.occasionEveryday: 'casual',
+      l10n.occasionWork: 'work',
+      l10n.occasionFormal: 'formal',
+      l10n.occasionDateNight: 'date',
+      l10n.occasionSport: 'sport',
     };
     final choice = await showModalBottomSheet<String>(
       context: context,
@@ -96,10 +99,10 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Plan the week for', style: AppText.h4),
+                  Text(l10n.planWeekFor, style: AppText.h4),
                   const SizedBox(height: 4),
                   Text(
-                    'This replaces all seven days with new looks.',
+                    l10n.planReplacesWeek,
                     style: AppText.caption,
                   ),
                 ],
@@ -145,8 +148,8 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
             child: Column(
               children: [
                 SwAppBar(
-                  title: 'Outfit Planner',
-                  subtitle: 'Schedule your style for the week',
+                  title: AppLocalizations.of(context).plannerTitle,
+                  subtitle: AppLocalizations.of(context).plannerSubtitle,
                 ),
                 Expanded(
                   child: Center(
@@ -155,7 +158,7 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
                       children: [
                         CircularProgressIndicator(),
                         SizedBox(height: Insets.md),
-                        Text('Planning your week…'),
+                        Text(AppLocalizations.of(context).planningWeek),
                       ],
                     ),
                   ),
@@ -172,8 +175,8 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SwAppBar(
-                title: 'Outfit Planner',
-                subtitle: 'Schedule your style for the week',
+                title: AppLocalizations.of(context).plannerTitle,
+                subtitle: AppLocalizations.of(context).plannerSubtitle,
                 trailing: SwIconButton(
                   icon: SwIconButtonKind.filter,
                   onTap: _pickOccasion,
@@ -352,7 +355,7 @@ class _DayCard extends StatelessWidget {
                   borderRadius: Radii.pillRadius,
                 ),
                 child: Text(
-                  'Recommended',
+                  AppLocalizations.of(context).recommended,
                   style: AppText.labelStrong.copyWith(
                     color: AppColors.primary,
                     fontSize: 11,
@@ -382,7 +385,7 @@ class _DayCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Styled from your active pieces',
+                      AppLocalizations.of(context).styledFromPieces,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppText.caption,
@@ -402,7 +405,7 @@ class _DayCard extends StatelessWidget {
                 borderRadius: Radii.pillRadius,
               ),
             ),
-            child: const Text('Use This Outfit'),
+            child: Text(AppLocalizations.of(context).useThisOutfit),
           ),
         ],
       ),
