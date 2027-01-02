@@ -74,16 +74,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         child: Center(child: CircularProgressIndicator()),
                       )
                     else if (updates.isEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: Insets.xxl),
+                      Padding(
+                        padding:
+                            const EdgeInsets.symmetric(vertical: Insets.xxl),
                         child: Column(
                           children: [
-                            SwIconView(
+                            const SwIconView(
                               SwIcon.circleInfo,
                               size: 44,
                               color: AppColors.textTertiary,
                             ),
-                            SizedBox(height: Insets.md),
+                            const SizedBox(height: Insets.md),
                             Text(AppLocalizations.of(context).nothingNew,
                             style: const TextStyle(fontSize: 16)),
                           ],
