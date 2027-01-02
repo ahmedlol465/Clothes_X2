@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
 import '../../core/widgets/sw_toast.dart';
 
 import '../../app.dart';
@@ -90,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _toast(
         context,
         widget._accountController.lastError ??
-            'Backend offline — check that the backend is running (backend → npm start).',
+            AppLocalizations.of(context).backendOffline,
       );
     }
   }
@@ -132,34 +134,36 @@ class _LoginScreenState extends State<LoginScreen> {
             const Center(child: _AuthBadge()),
             const SizedBox(height: Insets.lg),
             Text(
-              'Welcome Back',
+              AppLocalizations.of(context).welcomeBack,
               textAlign: TextAlign.center,
               style: AppText.h3,
             ),
             const SizedBox(height: Insets.xs),
             Text(
-              'Sign in to access your digital closet',
+              AppLocalizations.of(context).signInSubtitle,
               textAlign: TextAlign.center,
               style: AppText.body,
             ),
             const SizedBox(height: Insets.xxl),
             SwField(
-              label: 'Email Address',
+              label: AppLocalizations.of(context).emailAddress,
               controller: _email,
               hint: 'ahmed@smartwardrobe.local',
               keyboardType: TextInputType.emailAddress,
               validator: (v) => (v == null || !v.contains('@'))
-                  ? 'Enter a valid email'
+                  ? AppLocalizations.of(context).enterValidEmail
                   : null,
             ),
             const SizedBox(height: Insets.lg),
             SwField(
-              label: 'Password',
+              label: AppLocalizations.of(context).passwordLabel,
               controller: _password,
-              hint: 'Enter your password',
+              hint: AppLocalizations.of(context).enterYourPassword,
               obscure: _obscure,
               validator: (v) =>
-                  (v == null || v.length < 6) ? 'At least 6 characters' : null,
+                  (v == null || v.length < 6)
+                      ? AppLocalizations.of(context).atLeast6
+                      : null,
               suffix: _ObscureToggle(
                 obscured: _obscure,
                 onTap: () => setState(() => _obscure = !_obscure),
@@ -169,28 +173,33 @@ class _LoginScreenState extends State<LoginScreen> {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: GestureDetector(
-                onTap: () => _toast(context, 'Password reset link sent.'),
+                onTap: () => _toast(
+                    context, AppLocalizations.of(context).passwordResetSent),
                 child: Text(
-                  'Forgot Password?',
+                  AppLocalizations.of(context).forgotPassword,
                   style: AppText.labelStrong.copyWith(color: AppColors.primary),
                 ),
               ),
             ),
             const SizedBox(height: Insets.xxl),
-            SwButton(label: _busy ? 'Signing in…' : 'Login', onTap: _submit),
+            SwButton(
+              label: _busy
+                  ? AppLocalizations.of(context).signingIn
+                  : AppLocalizations.of(context).login,
+              onTap: _submit),
             if (_googleReady) ...[
               const SizedBox(height: Insets.xl),
               const _OrDivider(),
               const SizedBox(height: Insets.xl),
               SwOutlineButton(
-                label: 'Sign in with Google',
+                label: AppLocalizations.of(context).signInWithGoogle,
                 onTap: _googleSignIn,
               ),
             ],
             const SizedBox(height: Insets.xxl),
             _InlineLink(
-              before: "Don't have an account?",
-              action: 'Create Account',
+              before: AppLocalizations.of(context).dontHaveAccount,
+              action: AppLocalizations.of(context).createAccount,
               onTap: () => Navigator.of(context).pushNamed(Routes.signUp),
             ),
           ],
@@ -288,7 +297,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       _toast(
         context,
         widget._accountController.lastError ??
-            'Backend offline — check that the backend is running (backend → npm start).',
+            AppLocalizations.of(context).backendOffline,
       );
     }
   }
@@ -312,23 +321,25 @@ class _SignUpScreenState extends State<SignUpScreen> {
             const Center(child: _AuthBadge()),
             const SizedBox(height: Insets.lg),
             Text(
-              'Create Account',
+              AppLocalizations.of(context).createAccount,
               textAlign: TextAlign.center,
               style: AppText.h3,
             ),
             const SizedBox(height: Insets.xs),
             Text(
-              'Begin your personal fashion journey',
+              AppLocalizations.of(context).beginJourney,
               textAlign: TextAlign.center,
               style: AppText.body,
             ),
             const SizedBox(height: Insets.xxl),
             SwField(
-              label: 'Full Name',
+              label: AppLocalizations.of(context).fullName,
               controller: _name,
               hint: 'Ahmed',
               validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+                  (v == null || v.trim().isEmpty)
+                      ? AppLocalizations.of(context).enterYourName
+                      : null,
             ),
             const SizedBox(height: Insets.lg),
             SwField(
@@ -337,7 +348,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               hint: 'ahmed@smartwardrobe.local',
               keyboardType: TextInputType.emailAddress,
               validator: (v) => (v == null || !v.contains('@'))
-                  ? 'Enter a valid email'
+                  ? AppLocalizations.of(context).enterValidEmail
                   : null,
             ),
             const SizedBox(height: Insets.lg),
@@ -443,7 +454,8 @@ class _OrDivider extends StatelessWidget {
         const Expanded(child: Divider(height: 1)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Insets.md),
-          child: Text('or continue with', style: AppText.caption),
+          child: Text(AppLocalizations.of(context).orContinueWith,
+              style: AppText.caption),
         ),
         const Expanded(child: Divider(height: 1)),
       ],

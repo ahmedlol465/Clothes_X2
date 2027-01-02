@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
 import '../../app.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -65,32 +67,32 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
 
   void _skip() {
     setState(() => _error =
-        'This step is needed so we can suggest the right outfits. Pick your gender, enter height and weight, and choose at least one color, then tap Continue.');
+        AppLocalizations.of(context).bodyStepNeeded);
   }
 
   Future<void> _continue() async {
     if (_saving) return;
     if (_gender == null) {
-      setState(() => _error = 'Please choose male or female.');
+      setState(() => _error = AppLocalizations.of(context).chooseGenderError);
       return;
     }
     if (_colors.isEmpty) {
-      setState(() => _error = 'Please pick at least one favorite color.');
+      setState(() => _error = AppLocalizations.of(context).pickColorError);
       return;
     }
     final height = _num(_height, 90, 250);
     final weight = _num(_weight, 25, 300);
     if (height == null) {
-      setState(() => _error = 'Please enter your height in cm (90 to 250).');
+      setState(() => _error = AppLocalizations.of(context).enterHeightError);
       return;
     }
     if (weight == null) {
-      setState(() => _error = 'Please enter your weight in kg (25 to 300).');
+      setState(() => _error = AppLocalizations.of(context).enterWeightError);
       return;
     }
     final current = widget._accountController.profile;
     if (current == null) {
-      setState(() => _error = 'Your session expired. Please sign in again.');
+      setState(() => _error = AppLocalizations.of(context).sessionExpired);
       return;
     }
     setState(() {
@@ -109,7 +111,7 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
     if (saved == null) {
       setState(() {
         _saving = false;
-        _error = 'Could not save. Check your connection and try again.';
+        _error = AppLocalizations.of(context).couldNotSave;
       });
       return;
     }
@@ -134,25 +136,25 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
             ),
           ),
           const SizedBox(height: Insets.lg),
-          Text('Tell us about you', style: AppText.h1),
+          Text(AppLocalizations.of(context).tellUsAboutYou, style: AppText.h1),
           const SizedBox(height: Insets.sm),
           Text(
-            'This helps us show outfits that suit you. You can change it any time in your profile.',
+            AppLocalizations.of(context).bodyIntro,
             style: AppText.body,
           ),
           const SizedBox(height: Insets.xl),
-          Text('Gender', style: AppText.label),
+          Text(AppLocalizations.of(context).genderLabel, style: AppText.label),
           const SizedBox(height: Insets.sm),
           Wrap(
             spacing: Insets.sm,
             children: [
               SwChip(
-                label: 'Male',
+                label: AppLocalizations.of(context).maleLabel,
                 selected: _gender == 'male',
                 onTap: () => setState(() => _gender = 'male'),
               ),
               SwChip(
-                label: 'Female',
+                label: AppLocalizations.of(context).femaleLabel,
                 selected: _gender == 'female',
                 onTap: () => setState(() => _gender = 'female'),
               ),
@@ -162,13 +164,15 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
           TextField(
             controller: _height,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Height (cm) *'),
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).heightCm),
           ),
           const SizedBox(height: Insets.md),
           TextField(
             controller: _weight,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Weight (kg) *'),
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).weightKg),
           ),
           if (_error != null) ...[
             const SizedBox(height: Insets.md),
@@ -197,7 +201,9 @@ class _BodyProfileScreenState extends State<BodyProfileScreen> {
           ),
           const SizedBox(height: Insets.xl),
           SwButton(
-            label: _saving ? 'Saving…' : 'Continue',
+            label: _saving
+                ? AppLocalizations.of(context).saving
+                : AppLocalizations.of(context).continueLabel,
             onTap: _saving ? null : _continue,
           ),
         ],
