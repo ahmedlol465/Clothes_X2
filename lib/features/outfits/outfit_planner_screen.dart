@@ -144,7 +144,7 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
         // week makes clamp(0, -1) throw "Invalid argument(s): 0". Show a
         // loading state instead of crashing the whole tab.
         if (week.isEmpty) {
-          return const SwScreen(
+          return SwScreen(
             child: Column(
               children: [
                 SwAppBar(
@@ -156,8 +156,8 @@ class _OutfitPlannerScreenState extends State<OutfitPlannerScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: Insets.md),
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: Insets.md),
                         Text(AppLocalizations.of(context).planningWeek),
                       ],
                     ),
