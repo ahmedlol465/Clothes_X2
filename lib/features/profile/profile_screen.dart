@@ -97,7 +97,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               entry(
-                'Notifications',
+                AppLocalizations.of(context).notificationsRow,
                 () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const NotificationSettingsScreen(),
@@ -105,7 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               entry(
-                'Privacy',
+                AppLocalizations.of(context).privacyRow,
                 () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const PrivacySettingsScreen(),
@@ -173,8 +173,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _toast(
         context,
         source == ImageSource.camera
-            ? 'Camera unavailable on this device.'
-            : 'Could not open your photos.',
+            ? AppLocalizations.of(context).cameraUnavailable
+            : AppLocalizations.of(context).couldNotOpenPhotos,
         error: true,
       );
       return;
@@ -210,30 +210,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: Insets.md),
             SheetOption(
               icon: SwIcon.image,
-              label: 'Choose from Gallery',
+              label: AppLocalizations.of(context).chooseFromGallery,
               onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
             ),
             SheetOption(
               icon: SwIcon.camera,
-              label: 'Take a Photo',
+              label: AppLocalizations.of(context).takeAPhoto,
               onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
             ),
             if (widget._accountController.profile?.avatarUrl != null)
               SheetOption(
                 icon: SwIcon.close,
-                label: 'Remove Photo',
+                label: AppLocalizations.of(context).removePhoto,
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
                   final saved = await widget._accountController.removeAvatar();
                   if (!mounted) return;
                   if (saved == null) {
-                    _toast(context, 'Could not remove the photo.', error: true);
+                    _toast(context, AppLocalizations.of(context).couldNotRemovePhoto, error: true);
                   }
                 },
               ),
             SheetOption(
               icon: SwIcon.close,
-              label: 'Cancel',
+              label: AppLocalizations.of(context).cancel,
               onTap: () => Navigator.of(sheetContext).pop(),
             ),
             const SizedBox(height: Insets.sm),
@@ -248,7 +248,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final preview = await _readPreview(file);
     if (!mounted) return false;
     if (preview == null) {
-      _toast(context, 'That file could not be read as an image.', error: true);
+      _toast(context, AppLocalizations.of(context).notAnImage, error: true);
       return false;
     }
     return await showDialog<bool>(
@@ -294,7 +294,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: const Text('Save'),
+                          child: Text(AppLocalizations.of(context).save),
                         ),
                       ),
                     ],
@@ -316,7 +316,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     if (!mounted) return;
     if (bytes.lengthInBytes > _maxAvatarBytes) {
-      _toast(context, 'Image is too large. Please pick a smaller one.', error: true);
+      _toast(context, AppLocalizations.of(context).imageTooLarge, error: true);
       return;
     }
 
@@ -329,12 +329,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (saved == null) {
       _toast(
         context,
-        widget._accountController.profileError ?? 'Upload failed. Your picture was not changed.',
+        widget._accountController.profileError ?? AppLocalizations.of(context).uploadFailed,
         error: true,
       );
       return;
     }
-    _toast(context, 'Profile picture updated successfully.');
+    _toast(context, AppLocalizations.of(context).profilePictureUpdated);
   }
 
   /// Reads the picked file once, guarding against an unreadable result.
@@ -384,10 +384,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('My Profile', style: AppText.h1),
+                          Text(AppLocalizations.of(context).profileTitle, style: AppText.h1),
                           const SizedBox(height: 2),
                           Text(
-                            'Manage your style blueprint',
+                            AppLocalizations.of(context).profileSubtitle,
                             style: AppText.caption,
                           ),
                         ],
@@ -423,20 +423,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             onDna: () => Navigator.of(context).pushNamed(Routes.styleDna),
                           ),
                           const SizedBox(height: Insets.xl),
-                          Text('ACCOUNT', style: AppText.overline),
+                          Text(AppLocalizations.of(context).accountSection, style: AppText.overline),
                           const SizedBox(height: Insets.md),
                           SettingsGroup(
                             rows: [
                               SettingRow(
                                 icon: SwIcon.user,
-                                title: 'My Style Profile',
-                                subtitle: 'Body details, preferences',
+                                title: AppLocalizations.of(context).myStyleProfile,
+                                subtitle: AppLocalizations.of(context).myStyleProfileSub,
                                 onTap: _openStyleProfile,
                               ),
                               SettingRow(
                                 icon: SwIcon.sparkle,
-                                title: 'AI Stylist Settings',
-                                subtitle: 'Modify tone and response type',
+                                title: AppLocalizations.of(context).aiStylistSettings,
+                                subtitle: AppLocalizations.of(context).aiStylistSettingsSub,
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute(
                                     builder: (_) =>
@@ -447,33 +447,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ],
                           ),
                           const SizedBox(height: Insets.xl),
-                          Text('INSIGHTS', style: AppText.overline),
+                          Text(AppLocalizations.of(context).insightsSection, style: AppText.overline),
                           const SizedBox(height: Insets.md),
                           SettingsGroup(
                             rows: [
                               SettingRow(
                                 icon: SwIcon.chart,
-                                title: 'Wardrobe Insights',
-                                subtitle: 'What you wear and what you skip',
+                                title: AppLocalizations.of(context).wardrobeInsights,
+                                subtitle: AppLocalizations.of(context).wardrobeInsightsSub,
                                 onTap: () => Navigator.of(context).pushNamed(Routes.wardrobeInsights),
                               ),
                               SettingRow(
                                 icon: SwIcon.bag,
-                                title: 'Smart Shopping',
-                                subtitle: 'Fill your wardrobe gaps',
+                                title: AppLocalizations.of(context).smartShopping,
+                                subtitle: AppLocalizations.of(context).smartShoppingSub,
                                 onTap: () => Navigator.of(context).pushNamed(Routes.smartShopping),
+                              ),
+                              SettingRow(
+                                icon: SwIcon.box,
+                                title: AppLocalizations.of(context).myOrders,
+                                subtitle: AppLocalizations.of(context).myOrdersSub,
+                                onTap: () => Navigator.of(context).pushNamed(Routes.orders),
                               ),
                             ],
                           ),
                           const SizedBox(height: Insets.xl),
-                          Text('APP SETTINGS', style: AppText.overline),
+                          Text(AppLocalizations.of(context).appSettingsSection, style: AppText.overline),
                           const SizedBox(height: Insets.md),
                           SettingsGroup(
                             rows: [
                               SettingRow(
                                 icon: SwIcon.circleInfo,
-                                title: 'Notifications',
-                                subtitle: 'Reminders and tips',
+                                title: AppLocalizations.of(context).notificationsRow,
+                                subtitle: AppLocalizations.of(context).notificationsRowSub,
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute(
                                     builder: (_) =>
@@ -483,9 +489,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                               SettingRow(
                                 icon: SwIcon.box,
-                                title: 'Privacy',
+                                title: AppLocalizations.of(context).privacyRow,
                                 subtitle:
-                                    'Data storage & model training options',
+                                    AppLocalizations.of(context).privacyRowSub,
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute(
                                     builder: (_) =>

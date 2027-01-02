@@ -18,6 +18,7 @@ import '../../data/backend_status.dart';
 import '../../data/models.dart';
 import '../shell/main_shell.dart';
 import '../stylist/outfit_fan.dart';
+import '../../l10n/app_localizations.dart';
 import 'home_hero.dart';
 
 /// Frame 7 - the dashboard shown after sign in.
@@ -90,6 +91,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _outfitsController.loadToday();
     _wardrobeController.load();
     _plannerController.loadEvents();
+    // Cheap check for order status changes, so the badge on Home is current.
+    AppState.instance.notificationsController.refresh();
     WidgetsBinding.instance.addPostFrameCallback((_) => _applyOnboarding());
   }
 
@@ -117,13 +120,15 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  static const _occasionChoices = <String, String>{
-    'Casual': 'casual',
-    'Work': 'work',
-    'Smart casual': 'smart casual',
-    'Formal': 'formal',
-    'Date': 'date',
-  };
+  /// The chips are (value, label) pairs so the label can be translated while
+  /// the value the app sends stays the same in every language.
+  List<(String, String)> _occasionChoices(AppLocalizations l10n) => [
+        ('casual', l10n.occasionCasual),
+        ('work', l10n.occasionWork),
+        ('smart casual', l10n.occasionSmartCasual),
+        ('formal', l10n.occasionFormalWear),
+        ('date', l10n.occasionDate),
+      ];
 
   Future<void> _showOnboardingSheet() async {
     if (!mounted) return;
@@ -147,9 +152,9 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Two quick questions', style: AppText.h4),
+              Text(AppLocalizations.of(ctx).twoQuickQuestions, style: AppText.h4),
               const SizedBox(height: Insets.md),
-              Text('What does a usual day look like?', style: AppText.cardTitle),
+              Text(AppLocalizations.of(ctx).usualDayQuestion, style: AppText.cardTitle),
               Wrap(spacing: Insets.sm, children: [
                 for (final e in const {
                   'University': 'university',
@@ -164,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
               ]),
               const SizedBox(height: Insets.md),
-              Text('How often are your days formal?', style: AppText.cardTitle),
+              Text(AppLocalizations.of(ctx).formalDaysQuestion, style: AppText.cardTitle),
               Wrap(spacing: Insets.sm, children: [
                 for (final e in const {
                   'Rarely': 'rarely',
@@ -184,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onPressed: usualDay == null || formalDays == null
                       ? null
                       : () => Navigator.of(ctx).pop(),
-                  child: const Text('Done'),
+                  child: Text(AppLocalizations.of(ctx).done),
                 ),
               ),
             ],
@@ -210,27 +215,27 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Widget> _quickActions(BuildContext context) => [
     _QuickAction(
       icon: SwIcon.plus,
-      label: 'Add Clothes',
+      label: AppLocalizations.of(context).addClothes,
       onTap: () => _push(context, Routes.addClothing),
     ),
     _QuickAction(
       icon: SwIcon.sparkle,
-      label: 'AI Stylist',
+      label: AppLocalizations.of(context).aiStylist,
       onTap: () => widget.onOpenTab(ShellTab.stylist),
     ),
     _QuickAction(
       icon: SwIcon.calendar,
-      label: 'Plan Outfit',
+      label: AppLocalizations.of(context).planOutfit,
       onTap: () => _push(context, Routes.outfitPlanner),
     ),
     _QuickAction(
       icon: SwIcon.shirt,
-      label: 'My Wardrobe',
+      label: AppLocalizations.of(context).myWardrobe,
       onTap: () => widget.onOpenTab(ShellTab.wardrobe),
     ),
     _QuickAction(
       icon: SwIcon.bag,
-      label: 'Avatar Stylist',
+      label: AppLocalizations.of(context).avatarStylist,
       onTap: () => _push(context, Routes.outfitStudio),
     ),
   ];
@@ -313,6 +318,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 weatherLine: _outfitsController.weather?['summary']?.toString(),
                 onRetryWeather: _outfitsController.loadToday,
                 onAvatar: () => widget.onOpenTab(ShellTab.profile),
+                onNotifications: () => _push(context, Routes.notifications),
+                unreadUpdates:
+                    AppState.instance.notificationsController.unread,
                 onWear: today == null
                     ? () => widget.onOpenTab(ShellTab.stylist)
                     : () => _push(context, Routes.perfectMatch, arguments: today),
@@ -336,16 +344,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     horizontal: Insets.gutter,
                   ),
                   children: [
-                    for (final e in _occasionChoices.entries)
+                    for (final (value, label)
+                        in _occasionChoices(AppLocalizations.of(context)))
                       Padding(
                         padding: const EdgeInsetsDirectional.only(end: Insets.sm),
                         child: ChoiceChip(
-                          label: Text(e.key),
+                          label: Text(label),
                           selected: _outfitsController.todayOccasion
                                   .toLowerCase() ==
-                              e.value,
+                              value,
                           onSelected: (_) {
-                            _outfitsController.todayOccasion = e.value;
+                            _outfitsController.todayOccasion = value;
                             _refreshToday();
                           },
                         ),
@@ -361,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Quick Actions', style: AppText.h4),
+                    Text(AppLocalizations.of(context).quickActions, style: AppText.h4),
                     const SizedBox(height: Insets.md),
                     LayoutBuilder(
                       builder: (context, constraints) {
@@ -396,8 +405,8 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Insets.gutter),
                 child: SwSectionHeader(
-                  title: 'Recently Added',
-                  actionLabel: 'See all',
+                  title: AppLocalizations.of(context).recentlyAdded,
+                  actionLabel: AppLocalizations.of(context).seeAll,
                   onAction: () => widget.onOpenTab(ShellTab.wardrobe),
                 ),
               ),
@@ -464,7 +473,7 @@ class _UpcomingEvent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = '${event['title'] ?? 'Upcoming event'}';
+    final title = '${event['title'] ?? AppLocalizations.of(context).upcomingEvent}';
     final when = '${event['startsAtRaw'] ?? event['startsAt'] ?? ''}';
     return SwCard(
       onTap: onTap,

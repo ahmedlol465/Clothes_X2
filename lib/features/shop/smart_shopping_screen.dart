@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -10,6 +12,7 @@ import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../app.dart' show Routes;
 import '../../data/app_state.dart';
+import '../orders/order_confirmation_screen.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/locale_controller.dart';
 import '../../data/assets.dart';
@@ -126,8 +129,8 @@ class _SmartShoppingScreenState extends State<SmartShoppingScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SwAppBar(
-              title: 'Smart Shopping',
-              subtitle: 'Based on your current wardrobe gaps',
+              title: AppLocalizations.of(context).smartShoppingTitle,
+              subtitle: AppLocalizations.of(context).smartShoppingSubtitle,
               trailing: Row(
                 children: [
                   SwIconButton(
@@ -164,7 +167,7 @@ class _SmartShoppingScreenState extends State<SmartShoppingScreen> {
                         children: [
                           Text('Avatar Stylist', style: AppText.bodyStrong),
                           Text(
-                            'Build a full outfit on the mannequin from real store pieces',
+                            AppLocalizations.of(context).avatarStylistTile,
                             style: AppText.caption,
                           ),
                         ],
@@ -227,6 +230,9 @@ class _PickCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SwCard(
+      // The card looks like one thing; tapping its body should do what the
+      // View Product button does, not nothing.
+      onTap: onView,
       padding: const EdgeInsets.all(Insets.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,7 +274,7 @@ class _PickCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Insets.lg),
-          SwBanner(title: 'WHY RECOMMENDED?', message: pick.reason),
+          SwBanner(title: AppLocalizations.of(context).whyRecommended, message: pick.reason),
           const SizedBox(height: Insets.lg),
           FilledButton(
             onPressed: onView,
@@ -279,7 +285,7 @@ class _PickCard extends StatelessWidget {
                 borderRadius: Radii.pillRadius,
               ),
             ),
-            child: const Text('View Product'),
+            child: Text(AppLocalizations.of(context).viewProduct),
           ),
         ],
       ),
@@ -314,7 +320,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
   Future<void> _build() async {
     final budget = double.tryParse(_budget.text.trim()) ?? 0;
     if (budget <= 0) {
-      setState(() => _error = 'Enter a budget first.');
+      setState(() => _error = AppLocalizations.of(context).enterBudgetFirst);
       return;
     }
     setState(() {
@@ -330,7 +336,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
           : res;
       setState(() => _result = data);
     } catch (_) {
-      setState(() => _error = 'Could not build an outfit right now.');
+      setState(() => _error = AppLocalizations.of(context).budgetBuildFailed);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -367,7 +373,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
                     Text('Outfit Budget Builder', style: AppText.cardTitle),
                     const SizedBox(height: 2),
                     Text(
-                      'Set a budget, get a full outfit',
+                      AppLocalizations.of(context).budgetBuilderTitle,
                       style: AppText.caption,
                     ),
                   ],
@@ -377,7 +383,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
           ),
           const SizedBox(height: Insets.lg),
           SwField(
-            label: 'Budget (EGP)',
+            label: AppLocalizations.of(context).budgetLabel,
             controller: _budget,
             hint: '6000',
             keyboardType: TextInputType.number,
@@ -392,7 +398,9 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
                 borderRadius: Radii.pillRadius,
               ),
             ),
-            child: Text(_loading ? 'Building…' : 'Build my outfit'),
+            child: Text(_loading
+                  ? AppLocalizations.of(context).building
+                  : AppLocalizations.of(context).buildMyOutfit),
           ),
           if (_error != null) ...[
             const SizedBox(height: Insets.md),
@@ -400,12 +408,19 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
               _error!,
               style: AppText.caption.copyWith(color: AppColors.danger),
             ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: _loading ? null : _build,
+                child: Text(AppLocalizations.of(context).tryAgain),
+              ),
+            ),
           ],
           if (result != null) ...[
             const SizedBox(height: Insets.lg),
             if (items.isEmpty)
               Text(
-                'No full outfit fits that budget yet. Try a higher budget.',
+                AppLocalizations.of(context).noOutfitInBudget,
                 style: AppText.caption,
               )
             else ...[
@@ -432,7 +447,9 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
                 children: [
                   Expanded(
                     child: Text(
-                      withinBudget ? 'Total' : 'Best partial set',
+                      withinBudget
+                          ? AppLocalizations.of(context).total
+                          : AppLocalizations.of(context).bestPartialSet,
                       style: AppText.bodyStrong,
                     ),
                   ),
@@ -442,7 +459,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
               if (match != null) ...[
                 const SizedBox(height: 2),
                 Text(
-                  'Stylist match: $match%',
+                  AppLocalizations.of(context).stylistMatch(match),
                   style: AppText.caption.copyWith(color: AppColors.primary),
                 ),
               ],
@@ -488,7 +505,9 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
           : res;
       setState(() => _verdict = data);
     } catch (_) {
-      setState(() => _verdict = {'verdict': 'Check unavailable right now'});
+      setState(() => _verdict = {
+          'verdict': AppLocalizations.of(context).checkUnavailable,
+        });
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -535,7 +554,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                   ),
                   const SizedBox(width: Insets.sm),
                   Text(
-                    'SALE',
+                    AppLocalizations.of(context).saleBadge,
                     style: AppText.overline.copyWith(
                       color: AppColors.danger,
                       fontSize: 10,
@@ -550,7 +569,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                 if (pick.store != null) pick.store!,
                 if (pick.color != null) pick.color!,
                 if (pick.category != null) pick.category!,
-                if (!pick.inStock) 'Out of stock',
+                if (!pick.inStock) AppLocalizations.of(context).outOfStock,
               ].join(' • '),
               style: AppText.caption,
             ),
@@ -578,7 +597,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
             const SizedBox(height: Insets.lg),
             if (verdict != null) ...[
               SwBanner(
-                title: 'BEFORE YOU BUY',
+                title: AppLocalizations.of(context).beforeYouBuy,
                 message:
                     '${verdict['verdict'] ?? ''}'
                     '${bestMatch is Map && bestMatch['with'] != null ? ' — best match: ${bestMatch['with']} (${bestMatch['match']}%)' : ''}',
@@ -595,7 +614,9 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                 ),
               ),
               child: Text(
-                _checking ? 'Checking your wardrobe…' : 'Check with my wardrobe',
+                _checking
+                  ? AppLocalizations.of(context).checkingWardrobe
+                  : AppLocalizations.of(context).checkWithWardrobe,
               ),
             ),
             const SizedBox(height: Insets.sm),
@@ -629,7 +650,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                   borderRadius: Radii.pillRadius,
                 ),
               ),
-              child: const Text('Add to cart'),
+              child: Text(AppLocalizations.of(context).addToCart),
             ),
             const SizedBox(height: Insets.md),
           ],
@@ -665,7 +686,7 @@ class _WishlistSheetState extends State<_WishlistSheet> {
       final items = await widget.shopController.api.wishlist();
       if (mounted) setState(() => _items = items);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not load your wishlist.');
+      if (mounted) setState(() => _error = AppLocalizations.of(context).wishlistLoadFailed);
     }
   }
 
@@ -708,7 +729,7 @@ class _WishlistSheetState extends State<_WishlistSheet> {
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close, size: 20),
-                  tooltip: 'Close',
+                  tooltip: AppLocalizations.of(context).closeLabel,
                 ),
               ],
             ),
@@ -723,7 +744,7 @@ class _WishlistSheetState extends State<_WishlistSheet> {
               )
             else if (items.isEmpty)
               Text(
-                'Nothing saved yet. Tap the heart on any product.',
+                AppLocalizations.of(context).wishlistEmpty,
                 style: AppText.caption,
               )
             else
@@ -798,12 +819,42 @@ class _CatalogSectionState extends State<_CatalogSection> {
   ];
 
   String _category = 'All';
+  String _query = '';
   List<ShoppingPick>? _products;
+  final _search = TextEditingController();
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+    _search.addListener(_onSearch);
     _load();
+  }
+
+  /// Search runs on the server (`GET /shop/products?q=`), not over the rows
+  /// already on screen, so it reaches the whole catalog and not just the
+  /// first page of it. Typing is debounced so a word is one request.
+  void _onSearch() {
+    final next = _search.text.trim();
+    if (next == _query) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      setState(() {
+        _query = next;
+        _products = null;
+      });
+      _load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search
+      ..removeListener(_onSearch)
+      ..dispose();
+    super.dispose();
   }
 
   ShoppingPick _map(Map j) => ShoppingPick(
@@ -832,6 +883,7 @@ class _CatalogSectionState extends State<_CatalogSection> {
     try {
       final rows = await widget.shopController.api.shopProducts(
         category: _category == 'All' ? null : _category,
+        q: _query.isEmpty ? null : _query,
       );
       if (mounted) {
         setState(() => _products = [for (final r in rows) _map(r as Map)]);
@@ -849,7 +901,43 @@ class _CatalogSectionState extends State<_CatalogSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('CATALOG', style: AppText.overline),
+          Text(AppLocalizations.of(context).catalog, style: AppText.overline),
+          const SizedBox(height: Insets.md),
+          TextField(
+            controller: _search,
+            style: AppText.field,
+            cursorColor: AppColors.primary,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: AppLocalizations.of(context).searchShop,
+              hintStyle: AppText.fieldHint,
+              prefixIcon: const Padding(
+                padding:
+                    EdgeInsetsDirectional.only(start: Insets.lg, end: Insets.md),
+                child: SwIconView(
+                  SwIcon.search,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
+              ),
+              prefixIconConstraints:
+                  const BoxConstraints(minWidth: 0, minHeight: 0),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        _search.clear();
+                      },
+                      icon: const Icon(Icons.close, size: 18),
+                      color: AppColors.textTertiary,
+                      tooltip: AppLocalizations.of(context).clearSearch,
+                    ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: Insets.lg,
+                vertical: Insets.lg,
+              ),
+            ),
+          ),
           const SizedBox(height: Insets.md),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -886,17 +974,30 @@ class _CatalogSectionState extends State<_CatalogSection> {
             // the usual cause is a backend whose demo store was never seeded.
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Insets.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('No products here yet.', style: AppText.bodyStrong),
-                  const SizedBox(height: Insets.sm),
-                  Text(
-                    'The store catalog on your server is empty. Load the demo catalog with `npm run seed` in the backend folder, then reopen this screen.',
-                    style: AppText.caption,
-                  ),
-                ],
-              ),
+              child: _query.isEmpty
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('No products here yet.', style: AppText.bodyStrong),
+                        const SizedBox(height: Insets.sm),
+                        Text(
+                          AppLocalizations.of(context).catalogEmptySeed,
+                          style: AppText.caption,
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(AppLocalizations.of(context).nothingMatches(_query),
+                            style: AppText.bodyStrong),
+                        const SizedBox(height: Insets.sm),
+                        Text(
+                          AppLocalizations.of(context).searchShorterHint,
+                          style: AppText.caption,
+                        ),
+                      ],
+                    ),
             )
           else
             GridView.count(
@@ -956,10 +1057,7 @@ class _CartSheet extends StatefulWidget {
 
 class _CartSheetState extends State<_CartSheet> {
   bool _checkingOut = false;
-  Map<String, dynamic>? _order;
   String? _error;
-
-  String? _payNote;
 
   Future<void> _checkout() async {
     final profile = AppState.instance.profile;
@@ -1000,19 +1098,25 @@ class _CartSheetState extends State<_CartSheet> {
       }
     }
     if (!mounted) return;
+    if (order != null) {
+      setState(() => _checkingOut = false);
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => OrderConfirmationScreen(order: order, note: note),
+        ),
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      return;
+    }
     setState(() {
       _checkingOut = false;
-      _order = order;
-      _payNote = note;
-      _error = order == null
-          ? (widget.cart.lastError ?? AppLocalizations.of(context).checkoutFailed)
-          : null;
+      _error = widget.cart.lastError ?? AppLocalizations.of(context).checkoutFailed;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final order = _order;
     return SafeArea(
       child: Padding(
         padding: EdgeInsetsDirectional.only(
@@ -1021,9 +1125,7 @@ class _CartSheetState extends State<_CartSheet> {
           top: Insets.gutter,
           bottom: MediaQuery.of(context).viewInsets.bottom + Insets.gutter,
         ),
-        child: order != null
-            ? _OrderPlacedView(order: order, payNote: _payNote)
-            : ListenableBuilder(
+        child: ListenableBuilder(
                 listenable: widget.cart,
                 builder: (context, _) {
                   final entries = widget.cart.entries;
@@ -1305,60 +1407,6 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Confirmation after an order is placed.
-class _OrderPlacedView extends StatelessWidget {
-  const _OrderPlacedView({required this.order, this.payNote});
-
-  final Map<String, dynamic> order;
-  final String? payNote;
-
-  @override
-  Widget build(BuildContext context) {
-    final id = '${order['orderNumber'] ?? order['id'] ?? ''}';
-    final total = order['total'];
-    final currency = '${order['currency'] ?? ''}'.trim();
-    final items = (order['items'] as List?) ?? const [];
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(height: Insets.lg),
-        const SwIconBadge(icon: SwIcon.check, size: 56, iconSize: 26),
-        const SizedBox(height: Insets.md),
-        Text(AppLocalizations.of(context).orderPlaced, style: AppText.h3),
-        const SizedBox(height: Insets.sm),
-        Text(
-          AppLocalizations.of(context).itemsCount(items.length) +
-          '${total != null ? ' • $total${currency.isEmpty ? '' : ' $currency'}' : ''}',
-          style: AppText.bodyStrong,
-        ),
-        if (id.isNotEmpty) ...[
-          const SizedBox(height: Insets.xs),
-          Text(
-            AppLocalizations.of(context).orderCodLine(id),
-            style: AppText.caption,
-          ),
-        ],
-        if (payNote != null) ...[
-          const SizedBox(height: Insets.sm),
-          Text(payNote!, style: AppText.caption, textAlign: TextAlign.center),
-        ],
-        const SizedBox(height: Insets.lg),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(46),
-            textStyle: AppText.button,
-            shape: const RoundedRectangleBorder(
-              borderRadius: Radii.pillRadius,
-            ),
-          ),
-          child: Text(AppLocalizations.of(context).done),
-        ),
-      ],
     );
   }
 }

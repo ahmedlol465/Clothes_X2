@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
 import '../../app.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -20,27 +22,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _index = 0;
 
-  static const _slides = [
+  List<_Slide> _slides(AppLocalizations l10n) => [
     _Slide(
-      title: 'Your Wardrobe, Digitized',
-      body:
-          'Scan and organize your clothes in minutes. Upload photos of your '
-          'wardrobe and let AI categorize and tag them for you.',
+      title: l10n.obTitle1,
+      body: l10n.obBody1,
       image: Img.onboardingWardrobe,
     ),
     _Slide(
-      title: 'AI That Understands Your Style',
-      body:
-          'Get bespoke styling advice. Receive daily outfit recommendations '
-          'crafted by advanced AI matching weather, schedule, and personal '
-          'tastes.',
+      title: l10n.obTitle2,
+      body: l10n.obBody2,
       image: Img.onboardingAiStyle,
     ),
     _Slide(
-      title: 'Plan Every Outfit',
-      body:
-          "Coordinate upcoming events, weekly outfits, and travel packing "
-          "lists. Say goodbye to the morning 'what to wear' panic forever.",
+      title: l10n.obTitle3,
+      body: l10n.obBody3,
       image: Img.onboardingPlan,
     ),
   ];
@@ -52,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _next() {
-    if (_index == _slides.length - 1) {
+    if (_index == _slides(AppLocalizations.of(context)).length - 1) {
       Navigator.of(context).pushReplacementNamed(Routes.login);
       return;
     }
@@ -64,7 +59,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isLast = _index == _slides.length - 1;
+    final l10n = AppLocalizations.of(context);
+    final slides = _slides(l10n);
+    final isLast = _index == slides.length - 1;
 
     return SwScreen(
       child: Column(
@@ -85,9 +82,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: PageView.builder(
               controller: _controller,
               onPageChanged: (i) => setState(() => _index = i),
-              itemCount: _slides.length,
+              itemCount: slides.length,
               itemBuilder: (context, i) =>
-                  _SlideView(slide: _slides[i], isActive: i == _index),
+                  _SlideView(slide: slides[i], isActive: i == _index),
             ),
           ),
           Padding(
@@ -99,9 +96,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             child: Column(
               children: [
-                _Dots(count: _slides.length, index: _index),
+                _Dots(count: slides.length, index: _index),
                 const SizedBox(height: Insets.lg),
-                SwButton(label: isLast ? 'Get Started' : 'Next', onTap: _next),
+                SwButton(
+                    label: isLast ? l10n.getStarted : l10n.nextLabel,
+                    onTap: _next),
               ],
             ),
           ),
