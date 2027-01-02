@@ -76,5 +76,29 @@
         "type": "int"
       }
     }
+  },
+  "filters": "الفلاتر",
+  "clearAll": "مسح الكل",
+  "filterColor": "اللون",
+  "filterSeason": "الموسم",
+  "filterFormality": "الرسمية",
+  "sortBy": "ترتيب حسب",
+  "sortNewest": "الأحدث",
+  "sortMostWorn": "الأكثر استخداماً",
+  "sortAz": "أ-ي",
+  "applyFilters": "تطبيق",
+  "piecesCount": "{count} قطعة",
+  "yourPieces": "قطعك",
+  "searchWardrobe": "ابحث في خزانتك...",
+  "nothingHereYet": "لا يوجد شيء بعد",
+  "noMatches": "لا توجد نتائج",
+  "addToFillCategory": "أضف ملابس لهذه الفئة.",
+  "tryDifferentSearch": "جرّب بحثاً أو فلتراً آخر.",
+  "@piecesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

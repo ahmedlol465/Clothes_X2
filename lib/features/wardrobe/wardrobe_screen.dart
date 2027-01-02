@@ -15,6 +15,7 @@ import '../../data/controllers/wardrobe_controller.dart';
 import '../../data/models.dart';
 import 'item_detail_screen.dart';
 import '../../core/widgets/aurora_backdrop.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Frame 8 - searchable, filterable grid of every catalogued garment.
 ///
@@ -179,7 +180,9 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                   children: [
                     Row(
                       children: [
-                        Expanded(child: Text('Filters', style: AppText.h4)),
+                        Expanded(
+                            child: Text(AppLocalizations.of(sheetContext).filters,
+                                style: AppText.h4)),
                         TextButton(
                           onPressed: () => setSheet(() {
                             _colorFilters.clear();
@@ -187,32 +190,33 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                             _formalityFilters.clear();
                             _sort = 'newest';
                           }),
-                          child: const Text('Clear all'),
+                          child: Text(
+                              AppLocalizations.of(sheetContext).clearAll),
                         ),
                       ],
                     ),
                     if (colors.isNotEmpty) ...[
-                      chips('Color', colors, _colorFilters),
+                      chips(AppLocalizations.of(sheetContext).filterColor, colors, _colorFilters),
                       const SizedBox(height: Insets.lg),
                     ],
                     if (seasons.isNotEmpty) ...[
-                      chips('Season', seasons, _seasonFilters),
+                      chips(AppLocalizations.of(sheetContext).filterSeason, seasons, _seasonFilters),
                       const SizedBox(height: Insets.lg),
                     ],
                     if (formalities.isNotEmpty) ...[
-                      chips('Formality', formalities, _formalityFilters),
+                      chips(AppLocalizations.of(sheetContext).filterFormality, formalities, _formalityFilters),
                       const SizedBox(height: Insets.lg),
                     ],
-                    Text('Sort by', style: AppText.label),
+                    Text(AppLocalizations.of(sheetContext).sortBy, style: AppText.label),
                     const SizedBox(height: Insets.sm),
                     Wrap(
                       spacing: Insets.sm,
                       runSpacing: Insets.sm,
                       children: [
-                        for (final (value, label) in const [
-                          ('newest', 'Newest'),
-                          ('mostWorn', 'Most worn'),
-                          ('az', 'A-Z'),
+                        for (final (value, label) in [
+                          ('newest', AppLocalizations.of(sheetContext).sortNewest),
+                          ('mostWorn', AppLocalizations.of(sheetContext).sortMostWorn),
+                          ('az', AppLocalizations.of(sheetContext).sortAz),
                         ])
                           SwChip(
                             label: label,
@@ -235,7 +239,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                         ),
-                        child: const Text('Apply'),
+                        child: Text(AppLocalizations.of(sheetContext).applyFilters),
                       ),
                     ),
                   ],
@@ -280,10 +284,12 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${_wardrobeController.items.length} PIECES',
+                          Text(
+                              AppLocalizations.of(context).piecesCount(
+                                  _wardrobeController.items.length),
                               style: AppText.overline.copyWith(letterSpacing: 2.4, color: AppColors.textSecondary)),
                           const SizedBox(height: 6),
-                          Text('Your pieces',
+                          Text(AppLocalizations.of(context).yourPieces,
                               style: AppText.h1.copyWith(fontSize: 40, height: 1.0, letterSpacing: -1.4)),
                         ],
                       ),
@@ -365,7 +371,7 @@ class _SearchField extends StatelessWidget {
       style: AppText.field,
       cursorColor: AppColors.primary,
       decoration: InputDecoration(
-        hintText: 'Search in your wardrobe...',
+        hintText: AppLocalizations.of(context).searchWardrobe,
         hintStyle: AppText.fieldHint,
         prefixIcon: const Padding(
           padding: EdgeInsetsDirectional.only(start: Insets.lg, end: Insets.md),
@@ -593,14 +599,16 @@ class _EmptyWardrobe extends StatelessWidget {
             ),
             const SizedBox(height: Insets.lg),
             Text(
-              query.isEmpty ? 'Nothing here yet' : 'No matches',
+              query.isEmpty
+                  ? AppLocalizations.of(context).nothingHereYet
+                  : AppLocalizations.of(context).noMatches,
               style: AppText.h4,
             ),
             const SizedBox(height: Insets.sm),
             Text(
               query.isEmpty
-                  ? 'Add clothing to fill this category.'
-                  : 'Try a different search or filter.',
+                  ? AppLocalizations.of(context).addToFillCategory
+                  : AppLocalizations.of(context).tryDifferentSearch,
               textAlign: TextAlign.center,
               style: AppText.body,
             ),

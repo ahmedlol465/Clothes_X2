@@ -90,5 +90,29 @@
         "type": "int"
       }
     }
+  },
+  "filters": "Filters",
+  "clearAll": "Clear all",
+  "filterColor": "Color",
+  "filterSeason": "Season",
+  "filterFormality": "Formality",
+  "sortBy": "Sort by",
+  "sortNewest": "Newest",
+  "sortMostWorn": "Most worn",
+  "sortAz": "A-Z",
+  "applyFilters": "Apply",
+  "piecesCount": "{count} PIECES",
+  "yourPieces": "Your pieces",
+  "searchWardrobe": "Search in your wardrobe...",
+  "nothingHereYet": "Nothing here yet",
+  "noMatches": "No matches",
+  "addToFillCategory": "Add clothing to fill this category.",
+  "tryDifferentSearch": "Try a different search or filter.",
+  "@piecesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
