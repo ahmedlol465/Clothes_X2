@@ -20,6 +20,8 @@ import 'features/insights/wardrobe_insights_screen.dart';
 import 'features/insights/style_dna_screen.dart';
 import 'features/profile/style_profile_screen.dart';
 import 'features/profile/coming_soon_screen.dart';
+import 'features/orders/order_confirmation_screen.dart';
+import 'features/orders/orders_screen.dart';
 import 'features/shop/smart_shopping_screen.dart';
 import 'features/stylist/stylist_screen.dart';
 import 'features/stylist/stylist_desk_screen.dart' as desk;
@@ -50,6 +52,8 @@ abstract final class Routes {
   static const String styleDna = '/style-dna';
   static const String wardrobeInsights = '/wardrobe-insights';
   static const String smartShopping = '/smart-shopping';
+  static const String orders = '/orders';
+  static const String orderConfirmation = '/order-confirmation';
   static const String discover = '/discover';
   static const String perfectMatch = '/perfect-match';
   static const String travelPlanner = '/travel-planner';
@@ -77,6 +81,7 @@ final Map<String, WidgetBuilder> appRouteTable = {
   Routes.styleDna: (_) => const StyleDnaScreen(),
   Routes.wardrobeInsights: (_) => WardrobeInsightsScreen(),
   Routes.smartShopping: (_) => SmartShoppingScreen(),
+  Routes.orders: (_) => const OrdersScreen(),
   Routes.discover: (_) => const DiscoverScreen(),
   Routes.travelPlanner: (_) => TravelPlannerScreen(),
   Routes.outfitPlanner: (_) => OutfitPlannerScreen(),
@@ -96,6 +101,13 @@ Route<dynamic>? resolveAppRoute(RouteSettings settings) {
     return MaterialPageRoute(settings: settings, builder: builder);
   }
   switch (settings.name) {
+    case Routes.orderConfirmation:
+      final order = settings.arguments as Map<String, dynamic>?;
+      if (order == null) return null;
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => OrderConfirmationScreen(order: order),
+      );
     case Routes.itemDetail:
       final args = settings.arguments as ClothingItem?;
       if (args == null) return null;

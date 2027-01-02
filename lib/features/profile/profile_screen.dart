@@ -463,6 +463,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 subtitle: 'Fill your wardrobe gaps',
                                 onTap: () => Navigator.of(context).pushNamed(Routes.smartShopping),
                               ),
+                              SettingRow(
+                                icon: SwIcon.box,
+                                title: 'My Orders',
+                                subtitle: 'What you bought and where it is',
+                                onTap: () => Navigator.of(context).pushNamed(Routes.orders),
+                              ),
                             ],
                           ),
                           const SizedBox(height: Insets.xl),
