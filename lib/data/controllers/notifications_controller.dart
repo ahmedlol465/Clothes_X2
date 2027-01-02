@@ -81,10 +81,10 @@ class NotificationsController extends ChangeNotifier {
         if (id.isEmpty) continue;
         final status = '${row['status'] ?? ''}';
         next[id] = status;
-        // First run after an install: everything is "new" to this device, but
-        // showing a person their whole order history as unread is noise. The
-        // baseline is recorded and nothing is reported until something moves.
-        if (seen.isEmpty) continue;
+        // An order this device has never recorded is a first sighting, not a
+        // change: it is baselined below and nothing is reported for it. That
+        // covers the first run after an install, a new order, and a second
+        // account on the same device.
         final before = seen[id];
         if (before != null && before != status) {
           found.add(OrderUpdate(
@@ -96,10 +96,24 @@ class NotificationsController extends ChangeNotifier {
         }
       }
       _latest = next;
-      if (seen.isEmpty) {
-        // Baseline only: nothing to report, but future changes now have
-        // something to be compared against.
-        await prefs.setString(_seenKey, jsonEncode(next));
+      // Record orders this device has not seen before, so a later status move
+      // on them can be noticed. Statuses already stored are left untouched
+      // until the person opens the list, so a refresh they never looked at
+      // cannot swallow an update.
+      final baseline = <String, String>{...seen};
+      var added = false;
+      for (final entry in next.entries) {
+        if (!baseline.containsKey(entry.key)) {
+          baseline[entry.key] = entry.value;
+          added = true;
+        }
+      }
+      if (added) {
+        try {
+          await prefs.setString(_seenKey, jsonEncode(baseline));
+        } catch (_) {
+          // Storage is best effort; the next refresh tries again.
+        }
       }
       updates = found;
       error = null;

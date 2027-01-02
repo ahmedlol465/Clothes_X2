@@ -40,6 +40,21 @@ async function bootstrap() {
     );
   }
   app.setGlobalPrefix(prefix);
+  // Every API response is per-caller and per-Origin, so no shared cache may
+  // store one. Without this the CDN in front of the API cached responses
+  // (there was no Cache-Control at all) and could hand a caller the
+  // Access-Control-Allow-Origin of a different origin, which a browser reports
+  // as a CORS failure - intermittent, roughly half of the requests, and it
+  // looked like the app was broken. `no-store` keeps preflights and payloads
+  // out of the edge cache entirely.
+  app.use((_req: any, res: any, next: any) => {
+    res.setHeader(
+      'Cache-Control',
+      'no-store, no-cache, must-revalidate, private',
+    );
+    res.setHeader('Pragma', 'no-cache');
+    next();
+  });
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(compression());
   app.useGlobalPipes(
@@ -58,7 +73,11 @@ async function bootstrap() {
   const configuredOrigins = config.get<string[]>('app.corsOrigins') ?? [];
   // An explicit `*` means dev-permissive: reflect any origin, no credentials.
   if (configuredOrigins.includes('*')) {
-    app.enableCors({ origin: true, exposedHeaders: ['X-Total-Count'] });
+    app.enableCors({
+      origin: true,
+      exposedHeaders: ['X-Total-Count'],
+      maxAge: 600,
+    });
   } else {
     const hasExplicitOrigins = configuredOrigins.length > 0;
     // Default: the Flutter dev/web server picks a free localhost port, so any
@@ -70,6 +89,9 @@ async function bootstrap() {
       origin: corsOrigins,
       credentials: hasExplicitOrigins,
       exposedHeaders: ['X-Total-Count'],
+      // The browser may reuse a preflight for ten minutes; the edge may not
+      // reuse it at all (see the Cache-Control middleware above).
+      maxAge: 600,
     });
   }
 
