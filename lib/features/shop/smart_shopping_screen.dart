@@ -230,6 +230,9 @@ class _PickCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SwCard(
+      // The card looks like one thing; tapping its body should do what the
+      // View Product button does, not nothing.
+      onTap: onView,
       padding: const EdgeInsets.all(Insets.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,6 +407,13 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
             Text(
               _error!,
               style: AppText.caption.copyWith(color: AppColors.danger),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: _loading ? null : _build,
+                child: Text(AppLocalizations.of(context).tryAgain),
+              ),
             ),
           ],
           if (result != null) ...[
