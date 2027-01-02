@@ -90,6 +90,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _outfitsController.loadToday();
     _wardrobeController.load();
     _plannerController.loadEvents();
+    // Cheap check for order status changes, so the badge on Home is current.
+    AppState.instance.notificationsController.refresh();
     WidgetsBinding.instance.addPostFrameCallback((_) => _applyOnboarding());
   }
 
@@ -313,6 +315,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 weatherLine: _outfitsController.weather?['summary']?.toString(),
                 onRetryWeather: _outfitsController.loadToday,
                 onAvatar: () => widget.onOpenTab(ShellTab.profile),
+                onNotifications: () => _push(context, Routes.notifications),
+                unreadUpdates:
+                    AppState.instance.notificationsController.unread,
                 onWear: today == null
                     ? () => widget.onOpenTab(ShellTab.stylist)
                     : () => _push(context, Routes.perfectMatch, arguments: today),

@@ -8,6 +8,7 @@ import 'backend_status.dart';
 import 'controllers/account_controller.dart';
 import 'controllers/discover_controller.dart';
 import 'controllers/insights_controller.dart';
+import 'controllers/notifications_controller.dart';
 import 'controllers/outfits_controller.dart';
 import 'controllers/planner_controller.dart';
 import 'controllers/shop_controller.dart';
@@ -47,6 +48,7 @@ class AppState extends ChangeNotifier {
     _stylist = StylistController(api: api, status: _status);
     _discover = DiscoverController(api: api, status: _status);
     _insights = InsightsController(api: api, status: _status);
+    _notifications = NotificationsController(api: api, status: _status);
 
     _account.onSessionCleared = _resetUserScopedState;
 
@@ -61,6 +63,7 @@ class AppState extends ChangeNotifier {
       _stylist,
       _discover,
       _insights,
+      _notifications,
     ]) {
       listenable.addListener(notifyListeners);
     }
@@ -79,6 +82,7 @@ class AppState extends ChangeNotifier {
   late final StylistController _stylist;
   late final DiscoverController _discover;
   late final InsightsController _insights;
+  late final NotificationsController _notifications;
 
   // Public getters for dependency injection in screens
   AccountController get accountController => _account;
@@ -90,6 +94,7 @@ class AppState extends ChangeNotifier {
   StylistController get stylistController => _stylist;
   DiscoverController get discoverController => _discover;
   InsightsController get insightsController => _insights;
+  NotificationsController get notificationsController => _notifications;
   BackendStatus get backendStatus => _status;
 
   /// Defer notifications that happen during build.

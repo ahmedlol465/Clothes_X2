@@ -178,6 +178,8 @@ class HomeHero extends StatelessWidget {
     required this.onWear,
     required this.onMore,
     required this.onModel,
+    this.onNotifications,
+    this.unreadUpdates = 0,
   });
 
   final String name;
@@ -192,6 +194,12 @@ class HomeHero extends StatelessWidget {
   final VoidCallback onWear;
   final VoidCallback onMore;
   final VoidCallback onModel;
+
+  /// Opens the order-updates list. Null hides the control entirely.
+  final VoidCallback? onNotifications;
+
+  /// How many order updates the person has not opened yet.
+  final int unreadUpdates;
 
   static String _greet() {
     final h = DateTime.now().hour;
@@ -218,6 +226,53 @@ class HomeHero extends StatelessWidget {
                   child: Text('${_greet()}, $first',
                       style: AppText.overline.copyWith(color: AppColors.textSecondary, letterSpacing: 2.4)),
                 ),
+                if (onNotifications != null) ...[
+                  GestureDetector(
+                    onTap: onNotifications,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0x1FFFFFFF),
+                          ),
+                          child: const SwIconView(SwIcon.box, size: 19),
+                        ),
+                        if (unreadUpdates > 0)
+                          PositionedDirectional(
+                            top: -2,
+                            end: -2,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              constraints: const BoxConstraints(minWidth: 16),
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                unreadUpdates > 9 ? '9+' : '$unreadUpdates',
+                                style: AppText.caption.copyWith(
+                                  fontSize: 10,
+                                  height: 1.1,
+                                  color: AppColors.onPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 GestureDetector(
                   onTap: onAvatar,
                   child: Container(

@@ -1,0 +1,144 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/api/smartwardrobe_api.dart';
+import '../backend_status.dart';
+
+/// One thing that happened to one of the customer's orders.
+class OrderUpdate {
+  const OrderUpdate({
+    required this.orderId,
+    required this.orderNumber,
+    required this.status,
+    required this.at,
+  });
+
+  final String orderId;
+  final String orderNumber;
+  final String status;
+  final DateTime? at;
+
+  String get title => status.isEmpty
+      ? 'Order $orderNumber updated'
+      : 'Order $orderNumber is ${status.toLowerCase()}';
+
+  String get body => switch (status.toLowerCase()) {
+        'confirmed' => 'The store confirmed your order.',
+        'shipped' => 'Your order is on its way.',
+        'delivered' => 'Your order was delivered. Enjoy it.',
+        'cancelled' => 'This order was cancelled.',
+        'new' => 'Your order was received.',
+        _ => 'Your order status changed.',
+      };
+}
+
+/// Order status updates, computed from the orders the API already returns.
+///
+/// There is no notifications table and no push channel, so this is honest
+/// about what it is: the app remembers the last status it showed for each
+/// order and reports the ones that moved since. Nothing is invented, and the
+/// time shown is the order's own updated time from the server.
+class NotificationsController extends ChangeNotifier {
+  NotificationsController({
+    required SmartWardrobeApi api,
+    required BackendStatus status,
+  })  : _api = api,
+        _status = status;
+
+  final SmartWardrobeApi _api;
+  final BackendStatus _status;
+
+  static const _seenKey = 'sw.orders.seenStatus';
+
+  List<OrderUpdate> updates = [];
+  bool loading = false;
+  String? error;
+
+  /// The statuses the server reported most recently. They are only written to
+  /// storage when the person has actually looked, so closing the app before
+  /// opening the list does not swallow the update.
+  Map<String, String> _latest = {};
+
+  /// Orders whose status the person has not looked at yet.
+  int get unread => updates.length;
+
+  Future<void> refresh() async {
+    if (loading) return;
+    loading = true;
+    notifyListeners();
+    try {
+      final res = await _api.shopOrders();
+      final rows = (res['orders'] as List?) ?? const [];
+      final prefs = await SharedPreferences.getInstance();
+      final seen = _decode(prefs.getString(_seenKey));
+      final found = <OrderUpdate>[];
+      final next = <String, String>{};
+      for (final row in rows) {
+        if (row is! Map) continue;
+        final id = '${row['id'] ?? ''}';
+        if (id.isEmpty) continue;
+        final status = '${row['status'] ?? ''}';
+        next[id] = status;
+        // First run after an install: everything is "new" to this device, but
+        // showing a person their whole order history as unread is noise. The
+        // baseline is recorded and nothing is reported until something moves.
+        if (seen.isEmpty) continue;
+        final before = seen[id];
+        if (before != null && before != status) {
+          found.add(OrderUpdate(
+            orderId: id,
+            orderNumber: '${row['orderNumber'] ?? id}',
+            status: status,
+            at: DateTime.tryParse('${row['updatedAt'] ?? ''}'),
+          ));
+        }
+      }
+      _latest = next;
+      if (seen.isEmpty) {
+        // Baseline only: nothing to report, but future changes now have
+        // something to be compared against.
+        await prefs.setString(_seenKey, jsonEncode(next));
+      }
+      updates = found;
+      error = null;
+      _status.markOnline();
+    } catch (_) {
+      error = 'Could not check for order updates.';
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Opening the list is what marks them read.
+  Future<void> markSeen() async {
+    if (updates.isEmpty) return;
+    updates = [];
+    notifyListeners();
+    if (_latest.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_seenKey, jsonEncode(_latest));
+    } catch (_) {
+      // Storage is best effort; the list still shows what it showed.
+    }
+  }
+
+  Map<String, String> _decode(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return {
+          for (final entry in decoded.entries)
+            '${entry.key}': '${entry.value}',
+        };
+      }
+    } catch (_) {
+      // A corrupt snapshot just means "nothing seen yet".
+    }
+    return {};
+  }
+}

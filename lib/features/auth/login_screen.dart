@@ -37,6 +37,32 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscure = true;
   bool _busy = false;
 
+  /// Google sign-in is only real when the server has a client id. The API
+  /// exposes that at GET /auth/google/config; until it says configured, the
+  /// button would be a control that cannot do anything, so it is not drawn.
+  /// The code path stays intact and the button appears the moment the client
+  /// id is on the server.
+  bool _googleReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkGoogle();
+  }
+
+  Future<void> _checkGoogle() async {
+    try {
+      final status = await AppState.instance.api.googleClientStatus();
+      final ready = status['configured'] == true &&
+          '${status['clientId'] ?? ''}'.trim().isNotEmpty;
+      if (!mounted) return;
+      setState(() => _googleReady = ready);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _googleReady = false);
+    }
+  }
+
   @override
   void dispose() {
     _email.dispose();
@@ -152,10 +178,15 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: Insets.xxl),
             SwButton(label: _busy ? 'Signing in…' : 'Login', onTap: _submit),
-            const SizedBox(height: Insets.xl),
-            const _OrDivider(),
-            const SizedBox(height: Insets.xl),
-            SwOutlineButton(label: 'Sign in with Google', onTap: _googleSignIn),
+            if (_googleReady) ...[
+              const SizedBox(height: Insets.xl),
+              const _OrDivider(),
+              const SizedBox(height: Insets.xl),
+              SwOutlineButton(
+                label: 'Sign in with Google',
+                onTap: _googleSignIn,
+              ),
+            ],
             const SizedBox(height: Insets.xxl),
             _InlineLink(
               before: "Don't have an account?",

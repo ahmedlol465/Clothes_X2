@@ -21,6 +21,7 @@ import 'features/insights/style_dna_screen.dart';
 import 'features/profile/style_profile_screen.dart';
 import 'features/profile/coming_soon_screen.dart';
 import 'features/orders/order_confirmation_screen.dart';
+import 'features/notifications/notifications_screen.dart';
 import 'features/orders/orders_screen.dart';
 import 'features/shop/smart_shopping_screen.dart';
 import 'features/stylist/stylist_screen.dart';
@@ -53,6 +54,7 @@ abstract final class Routes {
   static const String wardrobeInsights = '/wardrobe-insights';
   static const String smartShopping = '/smart-shopping';
   static const String orders = '/orders';
+  static const String notifications = '/notifications';
   static const String orderConfirmation = '/order-confirmation';
   static const String discover = '/discover';
   static const String perfectMatch = '/perfect-match';
@@ -82,6 +84,7 @@ final Map<String, WidgetBuilder> appRouteTable = {
   Routes.wardrobeInsights: (_) => WardrobeInsightsScreen(),
   Routes.smartShopping: (_) => SmartShoppingScreen(),
   Routes.orders: (_) => const OrdersScreen(),
+  Routes.notifications: (_) => const NotificationsScreen(),
   Routes.discover: (_) => const DiscoverScreen(),
   Routes.travelPlanner: (_) => TravelPlannerScreen(),
   Routes.outfitPlanner: (_) => OutfitPlannerScreen(),

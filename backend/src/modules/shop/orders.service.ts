@@ -139,6 +139,9 @@ export class OrdersService {
       status: order.status,
       contact: order.contact,
       createdAt: order.createdAt,
+      // When the status last moved: the app uses it to date a status update
+      // instead of pretending it happened when the app was opened.
+      updatedAt: order.updatedAt,
     };
   }
 }
