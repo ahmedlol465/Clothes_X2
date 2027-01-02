@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
 import '../../core/format/app_format.dart';
 import '../../core/icons/sw_icon.dart';
 import '../../core/theme/app_colors.dart';
@@ -36,7 +38,7 @@ class OrderConfirmationScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SwAppBar(
-            title: 'Order confirmed',
+            title: AppLocalizations.of(context).orderConfirmedTitle,
             onBack: () => Navigator.of(context).maybePop(),
           ),
           const SizedBox(height: Insets.lg),
@@ -48,7 +50,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                 Text('Order placed', style: AppText.h3),
                 const SizedBox(height: Insets.xs),
                 Text(
-                  'Keep this number - it is how the store finds your order.',
+                  AppLocalizations.of(context).keepOrderNumber,
                   style: AppText.caption,
                   textAlign: TextAlign.center,
                 ),
@@ -106,9 +108,9 @@ class OrderConfirmationScreen extends StatelessWidget {
                               style: AppText.bodyStrong),
                           Text(
                             [
-                              'Qty ${item['qty'] ?? 1}',
+                              AppLocalizations.of(context).qtyLabel('${item['qty'] ?? 1}'),
                               if ('${item['size'] ?? ''}'.trim().isNotEmpty)
-                                'Size ${item['size']}',
+                                AppLocalizations.of(context).sizeShort('${item['size']}'),
                             ].join(' • '),
                             style: AppText.caption,
                           ),
@@ -152,7 +154,9 @@ class OrderConfirmationScreen extends StatelessWidget {
                     const SwIconView(SwIcon.bag, size: 18),
                     const SizedBox(width: Insets.xs),
                     Text(
-                      isCod ? 'Cash on delivery' : 'Paid online',
+                      isCod
+                          ? AppLocalizations.of(context).cashOnDelivery
+                          : AppLocalizations.of(context).paidOnline,
                       style: AppText.bodyStrong,
                     ),
                   ],
@@ -160,13 +164,13 @@ class OrderConfirmationScreen extends StatelessWidget {
                 const SizedBox(height: Insets.xs),
                 Text(
                   isCod
-                      ? 'You pay the courier in cash when the order arrives. Nothing has been charged now.'
-                      : 'This order is paid. The store will confirm it before it ships.',
+                      ? AppLocalizations.of(context).codNoteLong
+                      : AppLocalizations.of(context).paidNote,
                   style: AppText.caption,
                 ),
                 const SizedBox(height: Insets.sm),
                 Text(
-                  'The store will call you on the number you gave to confirm delivery. You can follow this order any time in My Orders.',
+                  AppLocalizations.of(context).storeWillCall,
                   style: AppText.caption,
                 ),
                 if (note != null) ...[
@@ -188,7 +192,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                 borderRadius: Radii.pillRadius,
               ),
             ),
-            child: const Text('View my orders'),
+            child: Text(AppLocalizations.of(context).viewMyOrders),
           ),
           const SizedBox(height: Insets.sm),
           OutlinedButton(
@@ -200,7 +204,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                 borderRadius: Radii.pillRadius,
               ),
             ),
-            child: const Text('Done'),
+            child: Text(AppLocalizations.of(context).done),
           ),
           const SizedBox(height: Insets.xxl),
         ],

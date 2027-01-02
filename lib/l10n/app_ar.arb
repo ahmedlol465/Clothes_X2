@@ -113,5 +113,37 @@
   "occasionSport": "رياضة",
   "recommended": "مقترح",
   "styledFromPieces": "منسّقة من قطعك الحالية",
-  "useThisOutfit": "استخدم هذه الإطلالة"
+  "useThisOutfit": "استخدم هذه الإطلالة",
+  "ordersTitle": "طلباتي",
+  "refresh": "تحديث",
+  "ordersLoadFailed": "تعذّر تحميل طلباتك.",
+  "ordersEmpty": "تظهر هنا الطلبات التي تُنشئها من التسوّق الذكي.",
+  "orderFallback": "طلب",
+  "qtyLabel": "الكمية {qty}",
+  "sizeShort": "المقاس {size}",
+  "cashOnDelivery": "الدفع عند الاستلام",
+  "paidOnline": "مدفوع أونلاين",
+  "orderConfirmedTitle": "تم تأكيد الطلب",
+  "keepOrderNumber": "احتفظ بهذا الرقم، فهو طريقة المتجر في إيجاد طلبك.",
+  "codNoteLong": "تدفع للمندوب نقداً عند وصول الطلب. لم يُخصم أي مبلغ الآن.",
+  "paidNote": "هذا الطلب مدفوع. سيؤكده المتجر قبل الشحن.",
+  "storeWillCall": "سيتصل بك المتجر على الرقم الذي أدخلته لتأكيد التوصيل. يمكنك متابعة الطلب في أي وقت من طلباتي.",
+  "viewMyOrders": "عرض طلباتي",
+  "updatesTitle": "التحديثات",
+  "nothingNew": "لا جديد",
+  "updatesEmptyBody": "عند تأكيد الطلب أو شحنه أو تسليمه يظهر هنا.",
+  "@qtyLabel": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "@sizeShort": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

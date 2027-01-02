@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/icons/sw_icon.dart';
@@ -49,12 +51,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SwAppBar(
-                title: 'Updates',
+                title: AppLocalizations.of(context).updatesTitle,
                 onBack: () => Navigator.of(context).maybePop(),
                 trailing: IconButton(
                   onPressed: controller.loading ? null : controller.refresh,
                   icon: const SwIconView(SwIcon.refresh, size: 20),
-                  tooltip: 'Refresh',
+                  tooltip: AppLocalizations.of(context).refresh,
                 ),
               ),
               Expanded(
@@ -82,12 +84,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               color: AppColors.textTertiary,
                             ),
                             SizedBox(height: Insets.md),
-                            Text('Nothing new', style: TextStyle(fontSize: 16)),
+                            Text(AppLocalizations.of(context).nothingNew,
+                            style: const TextStyle(fontSize: 16)),
                           ],
                         ),
                       ),
                       Text(
-                        'When an order is confirmed, shipped or delivered, it shows up here.',
+                        AppLocalizations.of(context).updatesEmptyBody,
                         style: AppText.caption,
                         textAlign: TextAlign.center,
                       ),

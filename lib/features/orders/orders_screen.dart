@@ -9,6 +9,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sw_screen.dart';
 import '../../core/widgets/sw_widgets.dart';
 import '../../data/app_state.dart';
+import '../../l10n/app_localizations.dart';
 
 /// The customer's own orders, newest first.
 ///
@@ -70,12 +71,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SwAppBar(
-            title: 'My Orders',
+            title: AppLocalizations.of(context).ordersTitle,
             onBack: () => Navigator.of(context).maybePop(),
             trailing: IconButton(
               onPressed: _loading ? null : _load,
               icon: const SwIconView(SwIcon.refresh, size: 20),
-              tooltip: 'Refresh',
+              tooltip: AppLocalizations.of(context).refresh,
             ),
           ),
           Expanded(
@@ -127,7 +128,7 @@ class _EmptyOrders extends StatelessWidget {
           Text('No orders yet', style: AppText.h4),
           const SizedBox(height: Insets.xs),
           Text(
-            'Orders you place in Smart Shopping show up here.',
+            AppLocalizations.of(context).ordersEmpty,
             style: AppText.caption,
             textAlign: TextAlign.center,
           ),
@@ -150,7 +151,9 @@ class _ErrorRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(message, style: AppText.caption)),
-          TextButton(onPressed: onRetry, child: const Text('Try again')),
+          TextButton(
+              onPressed: onRetry,
+              child: Text(AppLocalizations.of(context).tryAgain)),
         ],
       ),
     );
@@ -199,7 +202,9 @@ class _OrderCardState extends State<_OrderCard> {
               children: [
                 Expanded(
                   child: Text(
-                    number.isEmpty ? 'Order' : number,
+                    number.isEmpty
+                        ? AppLocalizations.of(context).orderFallback
+                        : number,
                     style: AppText.bodyStrong,
                   ),
                 ),
@@ -244,9 +249,11 @@ class _OrderCardState extends State<_OrderCard> {
                                   style: AppText.bodyStrong),
                               Text(
                                 [
-                                  'Qty ${item['qty'] ?? 1}',
+                                  AppLocalizations.of(context)
+                                        .qtyLabel('${item['qty'] ?? 1}'),
                                   if ('${item['size'] ?? ''}'.trim().isNotEmpty)
-                                    'Size ${item['size']}',
+                                    AppLocalizations.of(context)
+                                        .sizeShort('${item['size']}'),
                                 ].join(' • '),
                                 style: AppText.caption,
                               ),
@@ -277,8 +284,8 @@ class _OrderCardState extends State<_OrderCard> {
               const SizedBox(height: Insets.xs),
               Text(
                 '${order['paymentMethod'] ?? 'cod'}'.toLowerCase() == 'cod'
-                    ? 'Cash on delivery'
-                    : 'Paid online',
+                    ? AppLocalizations.of(context).cashOnDelivery
+                    : AppLocalizations.of(context).paidOnline,
                 style: AppText.caption,
               ),
             ],
@@ -304,9 +311,17 @@ class _StatusPill extends StatelessWidget {
       'confirmed' => AppColors.primary,
       _ => AppColors.primary,
     };
-    final label = key.isEmpty
-        ? 'New'
-        : '${key[0].toUpperCase()}${key.substring(1)}';
+    final l10n = AppLocalizations.of(context);
+    final label = switch (key) {
+      'new' => l10n.statusNew,
+      'confirmed' => l10n.statusConfirmed,
+      'shipped' => l10n.statusShipped,
+      'delivered' => l10n.statusDelivered,
+      'cancelled' => l10n.statusCancelled,
+      _ => key.isEmpty
+          ? l10n.statusNew
+          : '${key[0].toUpperCase()}${key.substring(1)}',
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(

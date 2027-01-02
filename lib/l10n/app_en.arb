@@ -127,5 +127,37 @@
   "occasionSport": "Sport",
   "recommended": "Recommended",
   "styledFromPieces": "Styled from your active pieces",
-  "useThisOutfit": "Use This Outfit"
+  "useThisOutfit": "Use This Outfit",
+  "ordersTitle": "My Orders",
+  "refresh": "Refresh",
+  "ordersLoadFailed": "Could not load your orders.",
+  "ordersEmpty": "Orders you place in Smart Shopping show up here.",
+  "orderFallback": "Order",
+  "qtyLabel": "Qty {qty}",
+  "sizeShort": "Size {size}",
+  "cashOnDelivery": "Cash on delivery",
+  "paidOnline": "Paid online",
+  "orderConfirmedTitle": "Order confirmed",
+  "keepOrderNumber": "Keep this number - it is how the store finds your order.",
+  "codNoteLong": "You pay the courier in cash when the order arrives. Nothing has been charged now.",
+  "paidNote": "This order is paid. The store will confirm it before it ships.",
+  "storeWillCall": "The store will call you on the number you gave to confirm delivery. You can follow this order any time in My Orders.",
+  "viewMyOrders": "View my orders",
+  "updatesTitle": "Updates",
+  "nothingNew": "Nothing new",
+  "updatesEmptyBody": "When an order is confirmed, shipped or delivered, it shows up here.",
+  "@qtyLabel": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "@sizeShort": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }
