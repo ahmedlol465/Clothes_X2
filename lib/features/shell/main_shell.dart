@@ -133,6 +133,12 @@ class _MainShellState extends State<MainShell> {
       return;
     }
     setState(() => _tab = tab);
+    // The tabs stay alive, so a screen's first load only happens once. Coming
+    // back to the wardrobe is exactly when it can be stale (a piece added from
+    // Home, another device, or a deploy), so refresh it on entry.
+    if (tab == ShellTab.wardrobe) {
+      AppState.instance.wardrobeController.load();
+    }
     // Reflect the destination tab's own stack depth.
     navHidden.value = _keys[tab]?.currentState?.canPop() ?? false;
   }

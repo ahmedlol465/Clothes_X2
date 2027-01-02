@@ -160,26 +160,32 @@ export class PlannerService {
     // pieces keeps the week varied; when the wardrobe genuinely cannot dress
     // seven different days we repeat, which is honest.
     const usedKeys = new Set<string>();
-    const recentItemIds: string[] = [];
+    const usedItemIds = new Set<string>();
     const keyOf = (o: any) =>
       (Array.isArray(o?.itemIds) ? [...o.itemIds].sort().join('|') : '') ||
       String(o?.id ?? '');
 
     const pickDay = (): any => {
-      for (let attempt = 0; attempt < 3; attempt++) {
+      // Widening exclusion: everything already worn this week, then only the
+      // last few pieces, then nothing. The engine returns its best look first,
+      // so asking it again without taking those pieces out of the pool just
+      // hands back the same outfit.
+      const worn = [...usedItemIds];
+      const tries: string[][] = [worn, worn.slice(-6), []];
+      let fallback: any = null;
+      for (const excludeIds of tries) {
         const batch = aiEngine.generateOutfits(items, {
           occasion,
           weather,
           styleProfile,
           count: 4,
-          excludeIds: recentItemIds.slice(-(attempt + 1) * 4),
+          excludeIds,
         });
         const fresh = batch.find((o: any) => !usedKeys.has(keyOf(o)));
-        const chosen = fresh ?? batch[0] ?? null;
-        if (chosen) return chosen;
-        if (recentItemIds.length) recentItemIds.length = 0;
+        if (fresh) return fresh;
+        if (!fallback && batch.length) fallback = batch[0];
       }
-      return null;
+      return fallback;
     };
 
     const days = WEEKDAYS.map(
@@ -187,7 +193,7 @@ export class PlannerService {
         const pick = pickDay();
         if (pick) {
           usedKeys.add(keyOf(pick));
-          for (const id of pick.itemIds ?? []) recentItemIds.push(id);
+          for (const id of pick.itemIds ?? []) usedItemIds.add(id);
         }
         return {
           id: uuidv4(),
