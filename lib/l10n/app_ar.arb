@@ -145,5 +145,49 @@
         "type": "String"
       }
     }
+  },
+  "smartShoppingTitle": "التسوّق الذكي",
+  "smartShoppingSubtitle": "بناءً على الفجوات في خزانتك",
+  "avatarStylistTile": "كوّن إطلالة كاملة على المجسّم من قطع متاجر حقيقية",
+  "whyRecommended": "لماذا نوصي به؟",
+  "viewProduct": "عرض المنتج",
+  "enterBudgetFirst": "أدخل ميزانية أولاً.",
+  "budgetBuildFailed": "تعذّر تكوين إطلالة الآن.",
+  "budgetBuilderTitle": "حدّد ميزانية واحصل على إطلالة كاملة",
+  "budgetLabel": "الميزانية (ج.م)",
+  "building": "جارٍ التكوين…",
+  "buildMyOutfit": "كوّن إطلالتي",
+  "noOutfitInBudget": "لا توجد إطلالة كاملة ضمن هذه الميزانية. جرّب ميزانية أعلى.",
+  "bestPartialSet": "أفضل مجموعة جزئية",
+  "stylistMatch": "توافق المصمم: {percent}%",
+  "checkUnavailable": "الفحص غير متاح حالياً",
+  "saleBadge": "خصم",
+  "outOfStock": "غير متوفر",
+  "beforeYouBuy": "قبل الشراء",
+  "checkWithWardrobe": "تحقّق من خزانتي",
+  "checkingWardrobe": "جارٍ التحقق من خزانتك…",
+  "addToCart": "أضف إلى السلة",
+  "wishlistLoadFailed": "تعذّر تحميل قائمة أمنياتك.",
+  "closeLabel": "إغلاق",
+  "wishlistEmpty": "لا محفوظات بعد. اضغط القلب على أي منتج.",
+  "catalog": "الكتالوج",
+  "searchShop": "ابحث في المتجر...",
+  "clearSearch": "مسح البحث",
+  "catalogEmptySeed": "كتالوج المتجر على خادمك فارغ. حمّل كتالوج العرض بالأمر `npm run seed` داخل مجلد الخادم ثم أعد فتح هذه الشاشة.",
+  "nothingMatches": "لا شيء يطابق \"{query}\".",
+  "searchShorterHint": "جرّب كلمة أقصر، أو امسح البحث لعرض الكتالوج كاملاً.",
+  "@stylistMatch": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@nothingMatches": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
   }
 }

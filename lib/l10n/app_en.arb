@@ -159,5 +159,49 @@
         "type": "String"
       }
     }
+  },
+  "smartShoppingTitle": "Smart Shopping",
+  "smartShoppingSubtitle": "Based on your current wardrobe gaps",
+  "avatarStylistTile": "Build a full outfit on the mannequin from real store pieces",
+  "whyRecommended": "WHY RECOMMENDED?",
+  "viewProduct": "View Product",
+  "enterBudgetFirst": "Enter a budget first.",
+  "budgetBuildFailed": "Could not build an outfit right now.",
+  "budgetBuilderTitle": "Set a budget, get a full outfit",
+  "budgetLabel": "Budget (EGP)",
+  "building": "Building…",
+  "buildMyOutfit": "Build my outfit",
+  "noOutfitInBudget": "No full outfit fits that budget yet. Try a higher budget.",
+  "bestPartialSet": "Best partial set",
+  "stylistMatch": "Stylist match: {percent}%",
+  "checkUnavailable": "Check unavailable right now",
+  "saleBadge": "SALE",
+  "outOfStock": "Out of stock",
+  "beforeYouBuy": "BEFORE YOU BUY",
+  "checkWithWardrobe": "Check with my wardrobe",
+  "checkingWardrobe": "Checking your wardrobe…",
+  "addToCart": "Add to cart",
+  "wishlistLoadFailed": "Could not load your wishlist.",
+  "closeLabel": "Close",
+  "wishlistEmpty": "Nothing saved yet. Tap the heart on any product.",
+  "catalog": "CATALOG",
+  "searchShop": "Search the shop...",
+  "clearSearch": "Clear search",
+  "catalogEmptySeed": "The store catalog on your server is empty. Load the demo catalog with `npm run seed` in the backend folder, then reopen this screen.",
+  "nothingMatches": "Nothing matches \"{query}\".",
+  "searchShorterHint": "Try a shorter word, or clear the search to see the whole catalog.",
+  "@stylistMatch": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@nothingMatches": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
   }
 }

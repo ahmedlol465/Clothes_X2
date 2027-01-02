@@ -129,8 +129,8 @@ class _SmartShoppingScreenState extends State<SmartShoppingScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SwAppBar(
-              title: 'Smart Shopping',
-              subtitle: 'Based on your current wardrobe gaps',
+              title: AppLocalizations.of(context).smartShoppingTitle,
+              subtitle: AppLocalizations.of(context).smartShoppingSubtitle,
               trailing: Row(
                 children: [
                   SwIconButton(
@@ -167,7 +167,7 @@ class _SmartShoppingScreenState extends State<SmartShoppingScreen> {
                         children: [
                           Text('Avatar Stylist', style: AppText.bodyStrong),
                           Text(
-                            'Build a full outfit on the mannequin from real store pieces',
+                            AppLocalizations.of(context).avatarStylistTile,
                             style: AppText.caption,
                           ),
                         ],
@@ -271,7 +271,7 @@ class _PickCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Insets.lg),
-          SwBanner(title: 'WHY RECOMMENDED?', message: pick.reason),
+          SwBanner(title: AppLocalizations.of(context).whyRecommended, message: pick.reason),
           const SizedBox(height: Insets.lg),
           FilledButton(
             onPressed: onView,
@@ -282,7 +282,7 @@ class _PickCard extends StatelessWidget {
                 borderRadius: Radii.pillRadius,
               ),
             ),
-            child: const Text('View Product'),
+            child: Text(AppLocalizations.of(context).viewProduct),
           ),
         ],
       ),
@@ -317,7 +317,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
   Future<void> _build() async {
     final budget = double.tryParse(_budget.text.trim()) ?? 0;
     if (budget <= 0) {
-      setState(() => _error = 'Enter a budget first.');
+      setState(() => _error = AppLocalizations.of(context).enterBudgetFirst);
       return;
     }
     setState(() {
@@ -333,7 +333,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
           : res;
       setState(() => _result = data);
     } catch (_) {
-      setState(() => _error = 'Could not build an outfit right now.');
+      setState(() => _error = AppLocalizations.of(context).budgetBuildFailed);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -370,7 +370,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
                     Text('Outfit Budget Builder', style: AppText.cardTitle),
                     const SizedBox(height: 2),
                     Text(
-                      'Set a budget, get a full outfit',
+                      AppLocalizations.of(context).budgetBuilderTitle,
                       style: AppText.caption,
                     ),
                   ],
@@ -380,7 +380,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
           ),
           const SizedBox(height: Insets.lg),
           SwField(
-            label: 'Budget (EGP)',
+            label: AppLocalizations.of(context).budgetLabel,
             controller: _budget,
             hint: '6000',
             keyboardType: TextInputType.number,
@@ -395,7 +395,9 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
                 borderRadius: Radii.pillRadius,
               ),
             ),
-            child: Text(_loading ? 'Building…' : 'Build my outfit'),
+            child: Text(_loading
+                  ? AppLocalizations.of(context).building
+                  : AppLocalizations.of(context).buildMyOutfit),
           ),
           if (_error != null) ...[
             const SizedBox(height: Insets.md),
@@ -408,7 +410,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
             const SizedBox(height: Insets.lg),
             if (items.isEmpty)
               Text(
-                'No full outfit fits that budget yet. Try a higher budget.',
+                AppLocalizations.of(context).noOutfitInBudget,
                 style: AppText.caption,
               )
             else ...[
@@ -435,7 +437,9 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
                 children: [
                   Expanded(
                     child: Text(
-                      withinBudget ? 'Total' : 'Best partial set',
+                      withinBudget
+                          ? AppLocalizations.of(context).total
+                          : AppLocalizations.of(context).bestPartialSet,
                       style: AppText.bodyStrong,
                     ),
                   ),
@@ -445,7 +449,7 @@ class _BudgetBuilderCardState extends State<_BudgetBuilderCard> {
               if (match != null) ...[
                 const SizedBox(height: 2),
                 Text(
-                  'Stylist match: $match%',
+                  AppLocalizations.of(context).stylistMatch(match),
                   style: AppText.caption.copyWith(color: AppColors.primary),
                 ),
               ],
@@ -491,7 +495,9 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
           : res;
       setState(() => _verdict = data);
     } catch (_) {
-      setState(() => _verdict = {'verdict': 'Check unavailable right now'});
+      setState(() => _verdict = {
+          'verdict': AppLocalizations.of(context).checkUnavailable,
+        });
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -538,7 +544,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                   ),
                   const SizedBox(width: Insets.sm),
                   Text(
-                    'SALE',
+                    AppLocalizations.of(context).saleBadge,
                     style: AppText.overline.copyWith(
                       color: AppColors.danger,
                       fontSize: 10,
@@ -553,7 +559,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                 if (pick.store != null) pick.store!,
                 if (pick.color != null) pick.color!,
                 if (pick.category != null) pick.category!,
-                if (!pick.inStock) 'Out of stock',
+                if (!pick.inStock) AppLocalizations.of(context).outOfStock,
               ].join(' • '),
               style: AppText.caption,
             ),
@@ -581,7 +587,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
             const SizedBox(height: Insets.lg),
             if (verdict != null) ...[
               SwBanner(
-                title: 'BEFORE YOU BUY',
+                title: AppLocalizations.of(context).beforeYouBuy,
                 message:
                     '${verdict['verdict'] ?? ''}'
                     '${bestMatch is Map && bestMatch['with'] != null ? ' — best match: ${bestMatch['with']} (${bestMatch['match']}%)' : ''}',
@@ -598,7 +604,9 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                 ),
               ),
               child: Text(
-                _checking ? 'Checking your wardrobe…' : 'Check with my wardrobe',
+                _checking
+                  ? AppLocalizations.of(context).checkingWardrobe
+                  : AppLocalizations.of(context).checkWithWardrobe,
               ),
             ),
             const SizedBox(height: Insets.sm),
@@ -632,7 +640,7 @@ class _ProductDetailSheetState extends State<_ProductDetailSheet> {
                   borderRadius: Radii.pillRadius,
                 ),
               ),
-              child: const Text('Add to cart'),
+              child: Text(AppLocalizations.of(context).addToCart),
             ),
             const SizedBox(height: Insets.md),
           ],
@@ -668,7 +676,7 @@ class _WishlistSheetState extends State<_WishlistSheet> {
       final items = await widget.shopController.api.wishlist();
       if (mounted) setState(() => _items = items);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not load your wishlist.');
+      if (mounted) setState(() => _error = AppLocalizations.of(context).wishlistLoadFailed);
     }
   }
 
@@ -711,7 +719,7 @@ class _WishlistSheetState extends State<_WishlistSheet> {
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close, size: 20),
-                  tooltip: 'Close',
+                  tooltip: AppLocalizations.of(context).closeLabel,
                 ),
               ],
             ),
@@ -726,7 +734,7 @@ class _WishlistSheetState extends State<_WishlistSheet> {
               )
             else if (items.isEmpty)
               Text(
-                'Nothing saved yet. Tap the heart on any product.',
+                AppLocalizations.of(context).wishlistEmpty,
                 style: AppText.caption,
               )
             else
@@ -883,7 +891,7 @@ class _CatalogSectionState extends State<_CatalogSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('CATALOG', style: AppText.overline),
+          Text(AppLocalizations.of(context).catalog, style: AppText.overline),
           const SizedBox(height: Insets.md),
           TextField(
             controller: _search,
@@ -891,7 +899,7 @@ class _CatalogSectionState extends State<_CatalogSection> {
             cursorColor: AppColors.primary,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Search the shop...',
+              hintText: AppLocalizations.of(context).searchShop,
               hintStyle: AppText.fieldHint,
               prefixIcon: const Padding(
                 padding:
@@ -912,7 +920,7 @@ class _CatalogSectionState extends State<_CatalogSection> {
                       },
                       icon: const Icon(Icons.close, size: 18),
                       color: AppColors.textTertiary,
-                      tooltip: 'Clear search',
+                      tooltip: AppLocalizations.of(context).clearSearch,
                     ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: Insets.lg,
@@ -963,7 +971,7 @@ class _CatalogSectionState extends State<_CatalogSection> {
                         Text('No products here yet.', style: AppText.bodyStrong),
                         const SizedBox(height: Insets.sm),
                         Text(
-                          'The store catalog on your server is empty. Load the demo catalog with `npm run seed` in the backend folder, then reopen this screen.',
+                          AppLocalizations.of(context).catalogEmptySeed,
                           style: AppText.caption,
                         ),
                       ],
@@ -971,11 +979,11 @@ class _CatalogSectionState extends State<_CatalogSection> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Nothing matches "$_query".',
+                        Text(AppLocalizations.of(context).nothingMatches(_query),
                             style: AppText.bodyStrong),
                         const SizedBox(height: Insets.sm),
                         Text(
-                          'Try a shorter word, or clear the search to see the whole catalog.',
+                          AppLocalizations.of(context).searchShorterHint,
                           style: AppText.caption,
                         ),
                       ],
